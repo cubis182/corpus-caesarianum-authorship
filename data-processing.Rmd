@@ -2014,6 +2014,13 @@ ks.test(
   alternative = "greater"
 )
 
+distr_df <- tibble(
+  history = history_corr,
+)
+distr_df_c <- tibble(
+  cicero = cicero_corr
+)
+ggplot(distr_df, aes(history)) + stat_ecdf(geom = "step") + stat_ecdf(data = distr_df_c, aes(cicero, color = "red"))
 # We cannot reject the null hypothesis
 ```
 
