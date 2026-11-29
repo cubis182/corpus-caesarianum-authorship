@@ -1760,7 +1760,7 @@ cb_res <- clusterboot(object$caesar_gorman, clustermethod = kmeansCBI, k = 2)
 print(cb_res)
 ```
 
-## Dissimilarity Verification with Sections {#dissimilarity-verification}
+# Dissimilarity Verification with Sections {#dissimilarity-verification}
 
 First, let's add a new variable to the sectioned corpus which contains
 only the name of the commentary. The goal is, for each commentary, to
@@ -2133,6 +2133,42 @@ color_convert <- function(x) {
 colors_ks_test <- color_convert(p_values_ks)
 
 ```
+
+Another crucial question is whether the mean dissimilarity *between* texts of the *Corpus Caesarianum* is significantly different from that of Cicero. What if we focus only on the most relevant texts? So:
+
+```{r}
+subset_genuine_caesar <- c("civil_3", "gallic_1", "gallic_2", 
+             "gallic_3", "gallic_4", "gallic_8", "civil_1", "civil_2", "gallic_5", "gallic_6",
+           "gallic_7")
+
+g_subset_gc <- gorman.vars %>% filter(title %in% subset_genuine_caesar)
+g_subset_cicero <- gorman.vars %>% filter(title %in% cicero_all)
+
+caes_dist <- get_dist(g_subset_gc %>% select(where(is.numeric)), method = params$dist_method)
+cic_dist <- get_dist(g_subset_cicero %>% select(where(is.numeric)), method = params$dist_method)
+
+caes_distribution <- as.vector(caes_dist)
+cic_distribution <- as.vector(cic_dist)
+
+ks.test(cic_distribution, caes_distribution, alternative = "greater")
+
+```
+A one-tailed Kolmogorov-Smirnov test of independence rejects the null hypothesis with a p-value < 0.05, suggesting that the distribution of dissimilarities between books in the *Corpus Caesarianum* is indeed above Cicero, meaning they actually skew small. However, I am more interested in the different variance; the Levene test is an option here.
+
+```{r}
+library(car)
+
+# The leveneTest() function expects a data frame, so we'll give it
+
+distributions <- bind_rows(
+  tibble(values = caes_distribution, name = "caesar"),
+  tibble(values = cic_distribution, name = "cicero")
+)
+distributions %<>% mutate(name = as.factor(name))
+
+with(distributions, leveneTest(values, name))
+```
+
 
 We can use the `gt` package perhaps to visualize this. A long table with
 a name on one side, and a median dissimilarity value on the other, and
