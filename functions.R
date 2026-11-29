@@ -141,8 +141,8 @@ author_name_lookup <- c(
 # lookup table for the classifier in data-processing.Rmd
 # don't include supplementary corpus
 classifier_name_lookup <- c(
-  setNames(rep("cicero", length(cicero_all)), cicero_all),
-  setNames(rep("sallust", length(sallust_all)), sallust_all),
+  # setNames(rep("cicero", length(cicero_all)), cicero_all),
+  # setNames(rep("sallust", length(sallust_all)), sallust_all),
   setNames(rep("caesar", 6), 
            c("civil_3", "gallic_1", "gallic_2", 
              "gallic_3", "gallic_4", "gallic_8")),
