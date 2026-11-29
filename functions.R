@@ -40,8 +40,8 @@ scale_df <- function(df) {
   require(magrittr)
   
   if (!is.data.frame(df)) stop(glue::glue("Need a data frame, got a {class(df)}"))
-  non_numeric <- df %>% select(!where(is.numeric))
-  numeric <- df %>% select(where(is.numeric))
+  non_numeric <- df %>% dplyr::select(!where(is.numeric))
+  numeric <- df %>% dplyr::select(where(is.numeric))
   
   numeric %<>% scale() %>% as.data.frame()
   
