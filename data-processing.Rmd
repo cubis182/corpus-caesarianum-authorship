@@ -52,7 +52,6 @@ library(tidyverse)
 library(cluster)
 library(dendextend)
 library(combinat)
-library(MASS)
 library(multcomp)
 library(ggtext)
 library(printr)
@@ -70,9 +69,9 @@ library(cowplot)
 library(gt)
 library(RColorBrewer)
 
-conflict_prefer("filter", "dplyr")
-conflicted::conflicts_prefer(combinat::combn)
-conflicted::conflicts_prefer(dplyr::select)
+conflict_prefer("select", "dplyr", "MASS")
+conflicted::conflicts_prefer(combinat::combn, dplyr::select, dplyr::filter)
+
 
 #For debugging purposes, here is a vector to save the size of the lower quartile that is discarded when variables are counted. This number is the minimum number of times per 1000 words a variable can occur in that section without getting discarded
 lower_quartiles <- vector(mode = "double")
@@ -727,7 +726,7 @@ another text should be added?
 ```{r, create-test-structure}
 # Set up a data structure with each data set in it. The varieties with "caesar" or "cicero" in the title are the same as the others with the same name, but are restricted to that author alone.
 
-custom_and_gorman_book <- bind_cols(custom_vars_book |> select(-2:-13), gorman.vars |> select(-title), .name_repair = "unique")
+custom_and_gorman_book <- bind_cols(custom_vars_book %>% select(-2:-13), gorman.vars %>% select(-title), .name_repair = "unique")
 caesar_custom_and_gorman <- custom_and_gorman_book %>% filter(!str_starts(title, cicero_works) & !str_starts(title, sallust_works))
 
 object <- list(

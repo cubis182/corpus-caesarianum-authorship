@@ -10,6 +10,7 @@
 # were originally designed for. This does not mean they are only used
 # there!
 
+library(MASS)
 library(conflicted)
 library(factoextra)
 # library(dplyr)
@@ -18,7 +19,6 @@ library(tidyverse)
 library(cluster)
 library(dendextend)
 library(combinat)
-library(MASS)
 library(multcomp)
 library(ggtext)
 library(printr)
@@ -27,6 +27,12 @@ library(data.table)
 library(collapse)
 library(logger)
 library(progress)
+
+conflict_prefer("select", "dplyr", "MASS")
+conflicts_prefer(
+  dplyr::filter,
+  combinat::combn
+)
 
 
 # data-processing.Rmd -----------------------------------------------------
