@@ -39,23 +39,22 @@ conflicts_prefer(
 # data-processing.Rmd -----------------------------------------------------
 
 
-
 # Utilities
 
 # z-score standardization
 scale_df <- function(df) {
   require(magrittr)
-  
+
   if (!is.data.frame(df)) stop(glue::glue("Need a data frame, got a {class(df)}"))
   non_numeric <- df %>% dplyr::select(!where(is.numeric))
   numeric <- df %>% dplyr::select(where(is.numeric))
-  
+
   numeric %<>% scale() %>% as.data.frame()
-  
+
   recombined <- bind_cols(non_numeric, numeric)
-  
+
   # Return to the original order
-  recombined[,colnames(df)]
+  recombined[, colnames(df)]
 }
 
 # modes: "title", "book", "section"
@@ -71,7 +70,7 @@ get_title_segment <- function(string, mode = "book") {
 }
 
 # very inefficient vectorized wrapper around the above function
-vectorized_title_segment <- function(character, mode = 'book') {
+vectorized_title_segment <- function(character, mode = "book") {
   map_chr(character, ~ get_title_segment(.x))
 }
 
@@ -150,24 +149,30 @@ author_name_lookup <- c(
 classifier_name_lookup <- c(
   # setNames(rep("cicero", length(cicero_all)), cicero_all),
   # setNames(rep("sallust", length(sallust_all)), sallust_all),
-  setNames(rep("caesar", 6), 
-           c("civil_3", "gallic_1", "gallic_2", 
-             "gallic_3", "gallic_4", "gallic_8")),
-  setNames(rep("contributor", 5), c("civil_1", "civil_2", "gallic_5", "gallic_6",
-           "gallic_7"))
+  setNames(
+    rep("caesar", 6),
+    c(
+      "civil_3", "gallic_1", "gallic_2",
+      "gallic_3", "gallic_4", "gallic_8"
+    )
+  ),
+  setNames(rep("contributor", 5), c(
+    "civil_1", "civil_2", "gallic_5", "gallic_6",
+    "gallic_7"
+  ))
 )
-  
-  
+
+
 # reorder works so ones by the same author go together.
 reorder_works <- function(source_data) {
-  
   cicero_reordered <- filter(source_data, str_starts(title, cicero_works))
   # move Cicero to the end, to keep authors separated
   bind_rows(
-    cicero_reordered[str_order(cicero_reordered$title, numeric = TRUE),],
+    cicero_reordered[str_order(cicero_reordered$title, numeric = TRUE), ],
     filter(
-      source_data, 
-      !str_starts(title, cicero_works) & !str_starts(title, sallust_works)),
+      source_data,
+      !str_starts(title, cicero_works) & !str_starts(title, sallust_works)
+    ),
     filter(source_data, str_starts(title, sallust_works)),
   )
 }
@@ -205,9 +210,9 @@ replace_ambiguous <- function(data, use_parent) {
 # If not used in data-processing.Rmd, the default value for the second argument
 # CANNOT be used, unless the use_parent parameter is defined in the YAML header.
 prepare_data <- function(data, use_parent = params$use_parent) {
-  data %<>% 
+  data %<>%
     mutate(Person = as.factor(Person))
-  
+
   # The Bellum Alexandrinum may represent two clear stages of composition,
   # and we might want to respond to Gaertner's argument that the completion
   # of Alex. and the BC. were one project. I'll do this by making sections
@@ -236,7 +241,7 @@ prepare_data <- function(data, use_parent = params$use_parent) {
     ungroup()
 
   data %<>% replace_ambiguous(use_parent)
-  
+
   # Remove all words which have "X" as their part of speech
   data %<>% filter_out(tag %in% c("X", "PUNCT"))
 
@@ -260,7 +265,7 @@ variable_count <- function(matrix, source_data) {
   subset_of_data <- source_data %>%
     tidytable::select(all_of(matrix)) %>%
     no_na(colnames(.))
-  
+
   return(nrow(subset_of_data))
 }
 
@@ -287,13 +292,13 @@ variable_combinations <- function(combinations_n, source_data) {
 
   # Get a table showing the number of times all the features in a combination are attested
   combination_freqs <- apply(
-    X = select_combinations, 
-    MARGIN = 2, 
-    FUN = variable_count, 
-    source_data = source_data %>% 
+    X = select_combinations,
+    MARGIN = 2,
+    FUN = variable_count,
+    source_data = source_data %>%
       select(-title, -author, -book, -section)
-    )
-  
+  )
+
   tib_select_combinations <- as_tibble(select_combinations)
 
   # Get the length of the column
@@ -324,20 +329,20 @@ variable_combinations <- function(combinations_n, source_data) {
 
   tib_select_combinations <- tib_select_combinations |>
     filter(num > 0)
-  
+
   return(tib_select_combinations |> dplyr::select(-num))
 }
 
 
 #' Title
-#' 
+#'
 #' This function should not be used outside of its intended space.
 #' It is simply a wrapper to make re-running this code easy.
 #' A side effect of the function is saving the results to disk
 #' in file given in the to_disk variable.
 #'
-#' @param data 
-#' @param use_parent 
+#' @param data
+#' @param use_parent
 #'
 #' @returns
 #' @export
@@ -348,11 +353,11 @@ gorman_combinations <- function(data, to_disk, use_parent = params$use_parent) {
   data <- data |>
     mutate(author = author_name_lookup[title]) |>
     dplyr::slice_sample(n = 20000, by = author)
-  
-  #Let's get every combination of variables.
-  
+
+  # Let's get every combination of variables.
+
   cols <- if (use_parent) colnames(data |> tidytable::select(tag:parent_Deprel & !parent_form & !parent_lemma)) else colnames(data |> tidytable::select(tag:Gender))
-  
+
   combinations <- bind_rows(
     tibble(a = cols), # Do it this way because we want to keep all of the single variables
     variable_combinations(2, data),
@@ -360,16 +365,16 @@ gorman_combinations <- function(data, to_disk, use_parent = params$use_parent) {
     variable_combinations(4, data),
     variable_combinations(5, data)
   )
-  
+
   frequencies <- run_combos(data, "sample", combinations)
   frequencies <- subset(frequencies, n >= 25)
-  
+
   frequencies_t <- transpose_all_vars(frequencies)
-  
+
   type_value_pairs <- combinations_from_existing(frequencies_t)
-  
+
   save(type_value_pairs, file = to_disk)
-  
+
   type_value_pairs
 }
 
@@ -408,7 +413,6 @@ get_var_combos <- function(var_combn, source_data) {
 # culled.
 
 count_var_combos <- function(var_combn, source_data) {
-  
   list_combn <- apply(var_combn, MARGIN = 1, get_var_combos, source_data = source_data) |> bind_rows()
 
   # unlist()
@@ -447,29 +451,31 @@ has_all_feature_types <- function(row_from_source_data, character_vector_of_feat
 
 get_number_rows_with_feature_types <- function(combination, source_data) {
   fn_name <- "get_number_rows..."
-  
-  source_data <- source_data[,colnames(source_data) %notin% c("title", "author", "path", "book", "section")]
-  
+
+  source_data <- source_data[, colnames(source_data) %notin% c("title", "author", "path", "book", "section")]
+
   combination <- combination[complete.cases(combination)]
-  
+
   indices <- which(source_data %in% combination)
-  
+
   rows <- index_to_row(indices, source_data)
-  
+
   # Keep only rows where the number of cases is equal to the number of features
   #  in the combination
-  
+
   unq_rows <- unique(rows)
   receiver <- rep(0, length(unq_rows))
   for (i in seq_along(unq_rows)) {
-    if (sum(rows == unq_rows[i]) > length(combination)) rlang::abort(
-      "Error: one of the features in ({paste0(combination, collapse=',')}) was flagged more than once in row {.x}"
-    )
+    if (sum(rows == unq_rows[i]) > length(combination)) {
+      rlang::abort(
+        "Error: one of the features in ({paste0(combination, collapse=',')}) was flagged more than once in row {.x}"
+      )
+    }
     if (sum(rows == unq_rows[i]) == length(combination)) receiver[i] <- 1
   }
-  
+
   # log_debug("{fn_name}: The feature values '{paste0(combination, collapse = ',')}' occurred {sum(receiver)} times in the dataset.")
-  
+
   sum(receiver)
 }
 
@@ -498,9 +504,9 @@ transpose_all_vars <- function(all_vars) {
 
 #' Reduces output of transpose_all_vars to top n variables; maximum value for n is 18,000
 #'
-#'@param all_vars Result of `get_vars_*()` function.
-#'@param n Number of variables to cull to; defaults to max
-#'@param criterion "sum" culls to top n variables by raw frequency, "sd" culls to top n variables by standard deviation
+#' @param all_vars Result of `get_vars_*()` function.
+#' @param n Number of variables to cull to; defaults to max
+#' @param criterion "sum" culls to top n variables by raw frequency, "sd" culls to top n variables by standard deviation
 select_top_variables <- function(all_vars, n = length(unique(all_vars$pasted)), criterion = c("sum", "sd")) {
   # For logging
   fn_name <- get_logger_meta_variables(log_level = INFO)$fn
@@ -515,22 +521,22 @@ select_top_variables <- function(all_vars, n = length(unique(all_vars$pasted)), 
 
   original_length <- nrow(all_vars)
   all_vars_reduced <- all_vars %>% filter(n > min_val)
-  stopifnot("Selected value of n is too high"=nrow(all_vars_reduced) > 0)
+  stopifnot("Selected value of n is too high" = nrow(all_vars_reduced) > 0)
   log_info("{fn_name}: Data frame reduced from {original_length} rows to {nrow(all_vars_reduced)}.")
 
   # Get a list of the distinct variables
   variables <- unique(all_vars_reduced$pasted)
   log_info("{fn_name}: Number of variables to compare is {format(length(variables), big.mark = ',')}")
-  
+
   # Choose the right criterion function for the combined_vars variable below
   tryCatch(
     criterion_fun <- mget(criterion, inherits = TRUE)[[1]],
     error = function(cnd) abort("Criterion is not 'sum', 'sd', or the name of another function returning a single value and accepting a numeric vector")
   )
-  
+
   # NOTE: COMMENTING THIS OUT FOR NOW, TO SEE HOW THE HEURISTIC PERFORMS
   # For each distinct variable, sum up its values across all works, then store in a list
-  
+
   combined_vars <- lapply(variables, FUN = function(var) criterion_fun(all_vars_reduced$n[all_vars_reduced$pasted == var]))
   combined_vars %<>% unlist
 
@@ -539,7 +545,7 @@ select_top_variables <- function(all_vars, n = length(unique(all_vars$pasted)), 
 
   sorted <- sort(combined_vars, decreasing = TRUE)[1:n]
   to_filter_by <- names(sorted)
-  
+
   all_vars |> filter(pasted %in% to_filter_by)
 }
 
@@ -568,18 +574,18 @@ count_combinations_per_section <- function(combinations, source_data, title_str)
     gorman_prog <- env_get(caller_env(), "gorman_prog", inherit = TRUE),
     error = function(cnd) abort("Could not find a defined progress bar named 'gorman_prog' when looking recursively through caller environment and its parents")
   )
-  
+
   # note: must declare the progress bar in the global environment, since that is where the function used in group map is called?
-  
+
   msg <- paste(glue::glue("Finished counting combinations for {title_str[[1]]} in "), (proc.time() - t1)[["elapsed"]])
   gorman_prog$tick(tokens = list(mess = msg))
-  
+
   return_value
 }
 
 run_combos <- function(source_data, title_str, combinations) {
   t1 <- proc.time()
-  
+
   all_vars <- count_var_combos(combinations, source_data) |>
     unite(col = "pasted", -N, sep = "|", na.rm = TRUE) |>
     as_tibble(.name_repair = "universal_quiet")
@@ -600,7 +606,7 @@ run_combos <- function(source_data, title_str, combinations) {
 
   delta_time <- proc.time() - t1
   log_debug(paste(names(delta_time), delta_time, sep = ": ", collapse = ", "))
-  
+
   return(all_vars)
 }
 
@@ -635,12 +641,12 @@ get_vars_gorman <- function(mode = "book", source, presupplied_variables = NULL)
       mutate(title = unlist(title))
   } else {
     # browser()
-    
+
     # more efficient than using rows
     presupplied_variables <- t(as.matrix(presupplied_variables))
 
     gorman_prog <- progress_bar$new(total = length(unique(source_data$title)), format = ":mess [:bar] :percent")
-    
+
     all_vars <- source_data |>
       # For debugging:
       # slice_sample(n = 100) |>
@@ -657,8 +663,8 @@ get_vars_gorman <- function(mode = "book", source, presupplied_variables = NULL)
   return(all_vars)
 }
 
-# Each of these feature combinations is a column, 
-#   each row a document or document section, and 
+# Each of these feature combinations is a column,
+#   each row a document or document section, and
 #   the cells are the normalized frequencies within those documents.
 
 # helper function to "combinations_from_existing()"
@@ -667,35 +673,35 @@ get_vars_gorman <- function(mode = "book", source, presupplied_variables = NULL)
 combinations_table_from_vector <- function(vars_unsplit) {
   # lapply over the names, using strsplit on each one
   split_vars <- lapply(X = vars_unsplit, FUN = strsplit, split = "[|]")
-  
+
   split_vars <- unlist(split_vars, recursive = FALSE)
-  
-  # For each item in the list (which is a character vector), we construct 
-  #   a data frame where each column is the character vector. 
+
+  # For each item in the list (which is a character vector), we construct
+  #   a data frame where each column is the character vector.
   #   NAs should appear in rows that aren't attested
   combinations_new <- data.frame(labels = letters[1:5])
-  
+
   for (item in split_vars) {
     combinations_new <- cbind(combinations_new, item[1:5])
   }
-  
+
   # Transpose the data frame
   combinations_new <- t(combinations_new) |>
     as_tibble(.name_repair = "unique_quiet") |>
     slice(-1)
-  
+
   combinations_new
 }
 
-# Pass an output from get_vars(), get the variables back in table form 
-#   so they can be passed into the get_vars() function with a new dataset. 
+# Pass an output from get_vars(), get the variables back in table form
+#   so they can be passed into the get_vars() function with a new dataset.
 #   That way, a new dataset can be processed with the same variables as another.
 combinations_from_existing <- function(all_vars) {
   # Get the names() attribute
   vars_unsplit <- all_vars |>
     dplyr::select(-title) |>
     colnames()
-  
+
   # turn colnames into a data frame with five columns,
   # where each row has a different feature value in
   # each cell, with all unused cells filled with NAs.
@@ -708,96 +714,98 @@ get_count_by_title_features <- function(title, feature_char, source_data, pipe =
   title_selected <- gsub(pattern = " ", replacement = "", title)
 
   # Split column name into a character vector
-  if (pipe)  vars_unsplit <- unlist(strsplit(feature_char, "[|]"))
-  else vars_unsplit <- unlist(strsplit(feature_char, "[.]"))
+  if (pipe) {
+    vars_unsplit <- unlist(strsplit(feature_char, "[|]"))
+  } else {
+    vars_unsplit <- unlist(strsplit(feature_char, "[.]"))
+  }
 
-  # Filter source_data to the title, 
+  # Filter source_data to the title,
   #   using partial matches with str_starts() from stringr package
-  filtered_data <- source_data |> 
+  filtered_data <- source_data |>
     filter(str_starts(gsub(" ", "", title), title_selected))
 
-  # Pass character vector and source_data to 
+  # Pass character vector and source_data to
   #   get_number_rows_with_feature_types()
   count_from_source_data <- get_number_rows_with_feature_types(
-    vars_unsplit, 
+    vars_unsplit,
     source_data = filtered_data
-    )
+  )
   # Normalize the value per 1000 words
   (count_from_source_data / nrow(filtered_data)) * 1000
 }
 
 # NOTE: OBVIOUSLY ONLY USE THIS IF THE SAVED DATA WAS CREATED WITH THE SAME
 # ORIGINAL POSTAGGED-TEXTS DATA!
-#> If I want to replace a single variable that got run incorrectly before, 
-#> this function will replace only that one. Therefore, this function needs 
+#> If I want to replace a single variable that got run incorrectly before,
+#> this function will replace only that one. Therefore, this function needs
 #> to:
 #> -  retrieve the data from file AS A TIBBLE, accounting for the `params` set in the global
 #>      environment
 #> -  make sure the name(s) supplied to the function is a valid column name
-#> -  make sure we go through the colnames in the order they appear in the 
+#> -  make sure we go through the colnames in the order they appear in the
 #>      vector supplied to the function
 #> -  if prepended with an "X", remove it. NOT APPLICABLE WITH A TIBBLE
 #> -  use combinations_table_from_vector on the list of column names
 #> -  use get_vars_gorman by supplying the new 'combinations'
 #> -  use transpose_all_vars() on it
-#> -  replace each column with the new ones, write to file again using same 
+#> -  replace each column with the new ones, write to file again using same
 #> -    process as in data-processing.Rmd
 gorm_replace_feature_value_column <- function(.colnames, data, filename, mode = "book") {
-  
   saved_data <- read_csv(filename)
-  
+
   .colnames_in_data <- .colnames %in% colnames(saved_data)
   if (anyv(.colnames %in% colnames(saved_data), FALSE)) {
     stop(glue::glue("The columns {glue::glue_collapse(.colnames[not(.colnames_in_data)], sep = ', ')} were not found in the data set."))
   }
-  
+
   combos <- combinations_table_from_vector(.colnames)
-  
+
   new_vars <- get_vars_gorman(
-    mode = mode, 
-    source = data, 
+    mode = mode,
+    source = data,
     presupplied_variables = combos
-    ) %>%
+  ) %>%
     transpose_all_vars()
-  
-  purrr::walk(.colnames, \(name) saved_data[,name] <<- new_vars[,name])
-  
+
+  purrr::walk(.colnames, \(name) saved_data[, name] <<- new_vars[, name])
+
   write_csv(saved_data %>% unnest(everything()), file = filename, col_names = TRUE)
 }
 
 # CUSTOM FEATURE SET ----------------------------
 #> This feature set is a hodge-podge developed from research, with the sources
 #> described in more detail in the data-processing notebook.
-#> 
+#>
 # The following code is run just like `run_combos()`
 # Output is three-column tibble: title, pasted, n
 # Avoid using the default values of the parameters to this function.
 run_custom <- function(
-    source_data, 
-    title_str, 
-    pos_ngrams = feature_ngrams(source_data, "tag", 3),
-    lemmas = get_top_lemmas(source_data)
-    ) {
+  source_data,
+  title_str,
+  pos_ngrams = feature_ngrams(source_data, "tag", 3),
+  lemmas = get_top_lemmas(source_data)
+) {
   # Features to use:
   # High-frequency lemmas (concatenated with POS tag)
   # POS frequencies
   # POS n-grams
-  
-  #POS
+
+  # POS
   pos <- unique(as.character(source_data$tag))
-  pos_count <- map_dbl(pos, ~ nrow(source_data[source_data$tag == .x,]) / nrow(source_data))
+  pos_count <- map_dbl(pos, ~ nrow(source_data[source_data$tag == .x, ]) / nrow(source_data))
   final_pos_count <- tibble(pasted = pos, n = pos_count)
-  
+
   # LEMMAS
   final_lemmas <- count_lemmas(source_data, lemmas)
-  
+
   # POS NGRAMS
   final_pos_ngrams <- count_ngrams(source_data, pos_ngrams)
 
   return_df <- bind_rows(final_pos_count, final_lemmas, final_pos_ngrams)
-  
+
   log_debug("Finished {title_str}")
-  
+
   # Multiply all frequencies by 1,000
   return_df |> mutate(title = title_str, n = n * 1000)
 }
@@ -817,17 +825,17 @@ get_vars_custom <- function(mode = "book", source) {
   } else {
     return(NULL)
   }
-  
+
   lemmas <- get_top_lemmas(data)
   pos_ngrams <- feature_ngrams(data, "tag", 3, top = 100)
-  pos <- unique(data$tag); pos <- data$tag[data$tag != "PUNCT"]
-  
+  pos <- unique(data$tag)
+  pos <- data$tag[data$tag != "PUNCT"]
+
   source_data |>
     group_by(title) %>%
     group_map(~ run_custom(.x, .y, pos_ngrams, lemmas)) |>
     bind_rows() |>
     mutate(title = unlist(title))
-  
 }
 
 
@@ -848,32 +856,33 @@ feature_ngrams <- function(source_data, colname, n, .unique = TRUE, top = NULL) 
   combos_with_repetition <- imap_chr(var, ~ {
     # browser()
     if (.y + (n - 1) < length(var)) paste0(var[.y:(.y + (n - 1))], collapse = "|") else NA_character_
-    })
+  })
   combos_with_repetition <- na.omit(combos_with_repetition)
-  
+
   # Get only the top n-grams, if requested
   if (length(top) > 0) {
     tab_ngrams <- sort(table(combos_with_repetition), decreasing = TRUE)
     combos_with_repetition <- names(tab_ngrams[1:top])
   }
-  
+
   # Return only unique values
   if (.unique) unique(combos_with_repetition) else combos_with_repetition
 }
 
 
-# For lemmas, I would recommend sticking to top 20-25; some content words, 
-#   such as 'castra', begin to peek in. These will not help us distinguish 
+# For lemmas, I would recommend sticking to top 20-25; some content words,
+#   such as 'castra', begin to peek in. These will not help us distinguish
 #   authors.
 # Methods include "tf" and "tf-idf" currently
 get_top_lemmas <- function(source_data) {
-  
   # Get top lemmas, removing undesirable ones
-  exclude <- c(".", "Caesar", "?", "castra", "hostis", "bellum", "publicus", 
-               "legio", "dies", "miles", "magnus", "noster")
+  exclude <- c(
+    ".", "Caesar", "?", "castra", "hostis", "bellum", "publicus",
+    "legio", "dies", "miles", "magnus", "noster"
+  )
   lemmas <- source_data %>%
-    filter_out(lemma %in% exclude) 
-  lemmas <- paste(lemmas$lemma, lemmas$tag, sep = "|")  
+    filter_out(lemma %in% exclude)
+  lemmas <- paste(lemmas$lemma, lemmas$tag, sep = "|")
   names(sort(table(lemmas), decreasing = TRUE)[1:51])
 }
 
@@ -882,7 +891,7 @@ count_lemmas <- function(source_data, lemma_tag_combos) {
   source_data %<>% unite(col = pasted, lemma, tag, sep = "|")
   tibble(
     pasted = lemma_tag_combos,
-    n = map_dbl(lemma_tag_combos, ~ nrow(source_data[source_data$pasted == .x,]) / nrow(source_data))
+    n = map_dbl(lemma_tag_combos, ~ nrow(source_data[source_data$pasted == .x, ]) / nrow(source_data))
   )
 }
 
@@ -891,7 +900,7 @@ count_ngrams <- function(source_data, pos_ngrams) {
   # Turning into a tibble unnecessary, but helps
   n <- length(str_split(pos_ngrams[1], "[|]")[[1]])
   ngrams_in_section <- feature_ngrams(source_data, "tag", n, FALSE)
-  
+
   counts <- map_dbl(pos_ngrams, ~ sum(str_count(ngrams_in_section, coll(.x))) / nrow(source_data))
 
   tibble(
@@ -909,9 +918,9 @@ verify_random_cell <- function(all_vars, source_data, pipe = TRUE) {
 
   # Select a random cell from all_vars
   rand_row <- slice_sample(all_vars)
-  column_number <- sample(2:ncol(rand_row), size = 1) # column number of the 
-                                                      # targeted cell, excluding 
-                                                      # titles
+  column_number <- sample(2:ncol(rand_row), size = 1) # column number of the
+  # targeted cell, excluding
+  # titles
   cell <- rand_row[, column_number]
 
   # Get its title and column name
@@ -922,11 +931,11 @@ verify_random_cell <- function(all_vars, source_data, pipe = TRUE) {
   log_info("{fn_name}: Value of cell is {cell}")
 
   count_from_source_data <- get_count_by_title_features(
-    title = title, 
-    feature_char = colname, 
+    title = title,
+    feature_char = colname,
     source_data = source_data,
     pipe
-    )
+  )
 
   log_info("{fn_name}: The count retrieved from the source data is {count_from_source_data}")
   log_info("{fn_name}: count == cell: {signif(count_from_source_data, digits = 2) == signif(cell, digits = 2)}")
@@ -936,25 +945,25 @@ verify_random_cell <- function(all_vars, source_data, pipe = TRUE) {
 # Cluster verification functions ------------------------------
 
 #' load_vars
-#' 
+#'
 #' For use in first cell of Clustering section in data-processing.Rmd
 #'
 #' @param filename Character vector with path to .csv file
 #' @param subset Character vector of subset of feature columns
 #'
-#' @returns 
+#' @returns
 #' @export
 #'
 #' @examples
-#' 
+#'
 #' file.vars.gorman <- "./feature_csv_files/feature_values_wordonly.csv"
 #' # assume user is in corpus-caesarianum-authorship git repo
 #' load("best_feature_set.RData")
 #' gorman.vars <- load_vars(file.vars.gorman)
 #' gorman.vars
-#' 
+#'
 load_vars <- function(filename, subset = best_set) {
-  subset_of_corpus <- TRUE# c("title", subset)   # c(1,250:500) 
+  subset_of_corpus <- TRUE # c("title", subset)   # c(1,250:500)
   return_value <- read_csv(filename)
   return_value$title <- gsub(" ", "", return_value$title)
   # for this next adjustment, see Obsidian notebook 8/29/2026
@@ -962,102 +971,106 @@ load_vars <- function(filename, subset = best_set) {
   # I have decided to z-standardize instead 9/26/2026
   # gorman.vars %<>% scale_df()
   return_value %<>% reorder_works()
-  return_value[,subset_of_corpus]
+  return_value[, subset_of_corpus]
 }
 
-# Wrapper around dist() and as.dist() which allows the user to supply a function 
-#   as a custom distance measure. 
+# Wrapper around dist() and as.dist() which allows the user to supply a function
+#   as a custom distance measure.
 # The first two arguments of the custom method must be the vectors to be compared.
-# The return value of the function passed to the method argument must be a 
+# The return value of the function passed to the method argument must be a
 #   single double
 # ... contains other arguments to be passed to the custom method.
 # Retains default behavior of get_dist() if a string is supplied.
 custom_dist <- function(m, method, diag = FALSE, upper = FALSE, ...) {
   # If a function is supplied, use it to create a distance matrix.
   if (typeof(method) == "closure") {
-    
-    # To convert the results to class "dist", all the code is wrapped in 
+    # To convert the results to class "dist", all the code is wrapped in
     #   brackets and placed in the first argument to `as.dist()`
-    as.dist({
-      # Get the number of observations (i.e. documents)
-      observations <- nrow(m)
-      
-      # Each column of the following variable (to_compare) will be a length two 
-      #   integer vector that lets us select every combination of rows.
-      # Each column will also be the 2D coordinate in the distance matrix.
-      to_compare <- combn(observations, 2)
-      
-      # Result matrix, which we initialize as an empty matrix full of zeroes
-      dist_matrix <- matrix(
-        data = 0.0, 
-        nrow = observations, 
-        ncol = observations
+    as.dist(
+      {
+        # Get the number of observations (i.e. documents)
+        observations <- nrow(m)
+
+        # Each column of the following variable (to_compare) will be a length two
+        #   integer vector that lets us select every combination of rows.
+        # Each column will also be the 2D coordinate in the distance matrix.
+        to_compare <- combn(observations, 2)
+
+        # Result matrix, which we initialize as an empty matrix full of zeroes
+        dist_matrix <- matrix(
+          data = 0.0,
+          nrow = observations,
+          ncol = observations
         )
-      
-      anonymous <- function(x) {
-        # Get two rows as vectors
-        vec_a <- as.numeric(m[x[1],])
-        
-        vec_b <- as.numeric(m[x[2],])
-        
-        # Raise an error if the number of arguments is incorrect.
-        tryCatch(
-          error = function(cnd) {
-            if (pmatch("unused argument", cnd$message, nomatch = 0L) > 0L) {
-              rlang::abort(
-                message = paste0(
-                  "Expected method with at least two arguments,",
-                  glue::glue(" method has {length(formals(method))} arguments"
-                             )
+
+        anonymous <- function(x) {
+          # Get two rows as vectors
+          vec_a <- as.numeric(m[x[1], ])
+
+          vec_b <- as.numeric(m[x[2], ])
+
+          # Raise an error if the number of arguments is incorrect.
+          tryCatch(
+            error = function(cnd) {
+              if (pmatch("unused argument", cnd$message, nomatch = 0L) > 0L) {
+                rlang::abort(
+                  message = paste0(
+                    "Expected method with at least two arguments,",
+                    glue::glue(" method has {length(formals(method))} arguments")
                   )
                 )
-            } else stop(cnd)
-          },
-           distance <- method(vec_a, vec_b, ...) 
-        )
-        
-        # Add the distance to the matrix
-        tryCatch(
-          error = function(cnd) {
-            if (pmatch("replacement length", cnd$message, nomatch = 0L) > 0L) {
-              rlang::abort(message = paste0(
-                "Expected distance method to return a single double,",
-                " got a vector of length ",
-                glue::glue("{length(distance)}: {distance[1:5]...}")))
-            } else stop(cnd)
-          },
-          {
-            dist_matrix[x[2], x[1]] <<- distance
-            if (upper) dist_matrix[x[1], x[2]] <<- distance
-          }
-        )
-      }
-      
-      apply(X=to_compare, MARGIN=2, anonymous)
-    
-      rownames(dist_matrix) <- rownames(m)
-      
-      dist_matrix
-    },
-    diag,
-    upper)
-    
+              } else {
+                stop(cnd)
+              }
+            },
+            distance <- method(vec_a, vec_b, ...)
+          )
+
+          # Add the distance to the matrix
+          tryCatch(
+            error = function(cnd) {
+              if (pmatch("replacement length", cnd$message, nomatch = 0L) > 0L) {
+                rlang::abort(message = paste0(
+                  "Expected distance method to return a single double,",
+                  " got a vector of length ",
+                  glue::glue("{length(distance)}: {distance[1:5]...}")
+                ))
+              } else {
+                stop(cnd)
+              }
+            },
+            {
+              dist_matrix[x[2], x[1]] <<- distance
+              if (upper) dist_matrix[x[1], x[2]] <<- distance
+            }
+          )
+        }
+
+        apply(X = to_compare, MARGIN = 2, anonymous)
+
+        rownames(dist_matrix) <- rownames(m)
+
+        dist_matrix
+      },
+      diag,
+      upper
+    )
   } else if (
     pmatch(
-      method, 
+      method,
       c(
-        "pearson", 
-        "spearman", 
-        "kendall", 
-        "euclidean", 
-        "maximum", 
-        "manhattan", 
+        "pearson",
+        "spearman",
+        "kendall",
+        "euclidean",
+        "maximum",
+        "manhattan",
         "canberra",
-        "binary", 
+        "binary",
         "minkowski"
-        )
       )
-    ) {
+    )
+  ) {
     factoextra::get_dist(m, method, diag, upper)
   }
 }
@@ -1071,35 +1084,40 @@ minmax <- function(a, b) {
 
 # Dissimilarity ----------------
 
-if (!'pspearman' %in% .packages()) library(pspearman)
-if (!'Kendall' %in% .packages()) library(Kendall)
-if (!'lsa' %in% .packages()) library(lsa)
+if (!"pspearman" %in% .packages()) library(pspearman)
+if (!"Kendall" %in% .packages()) library(Kendall)
+if (!"lsa" %in% .packages()) library(lsa)
 
 retrieve_combination_similarity <- function(combo, section_vectors, type) {
-  vectors <-section_vectors |> filter(title %in% combo) |> dplyr::select(-title, -path)
-  #browser()
-  vec_a <- vectors[1,] |> t() |> as.vector() 
-  vec_b <- vectors[2,] |> t() |> as.vector() 
-  
-  #browser()
-  #If using Spearman, use approximation AS89 when the number of variables is under 1,290
+  vectors <- section_vectors |>
+    filter(title %in% combo) |>
+    dplyr::select(-title, -path)
+  # browser()
+  vec_a <- vectors[1, ] |>
+    t() |>
+    as.vector()
+  vec_b <- vectors[2, ] |>
+    t() |>
+    as.vector()
+
+  # browser()
+  # If using Spearman, use approximation AS89 when the number of variables is under 1,290
   if (type == "spearman") {
     amount_jitter <- 0.001
     vec_a %<>% jitter(amount = amount_jitter)
     vec_b %<>% jitter(amount = amount_jitter)
-    
-    #rho_estimate <- spearman.test(vec_a, vec_b, alternative = "two.sided", approximation = "AS89")$estimate
-    #NOTE: updating to use the `cor()` function, since this is what `get_dist()` uses, which is what we're comparing with
+
+    # rho_estimate <- spearman.test(vec_a, vec_b, alternative = "two.sided", approximation = "AS89")$estimate
+    # NOTE: updating to use the `cor()` function, since this is what `get_dist()` uses, which is what we're comparing with
     rho_estimate <- cor(vec_a, vec_b, method = type)
-    
-    #Note: we'll be comparing this with dissimilarity scores, which are actually the absolute value of (rho - 1)
-    return((1 - rho_estimate))  
-  } else if (type == "cosine" ) {
-    return(cosine(vec_a, vec_b))  
+
+    # Note: we'll be comparing this with dissimilarity scores, which are actually the absolute value of (rho - 1)
+    return((1 - rho_estimate))
+  } else if (type == "cosine") {
+    return(cosine(vec_a, vec_b))
   } else if (type == "euclidean") {
     return(dist(rbind(vec_a, vec_b)))
   }
-  
 }
 
 
@@ -1107,31 +1125,29 @@ within.book.similarity <- function(section_vectors, rows, type_of_similarity = "
   # Ensure that sample doesn't try to sample more cases than there are rows
   number_of_rows <- nrow(section_vectors)
   if (rows > number_of_rows) rows <- number_of_rows
-  
-  sub_section_vectors <- section_vectors[sample(1:number_of_rows, rows),]
-  #browser()
-  
+
+  sub_section_vectors <- section_vectors[sample(1:number_of_rows, rows), ]
+  # browser()
+
   log_info("Starting sub_section_vectors...")
   t1 <- proc.time()
-  
-  #Use the columns if this to select
-  #combn(sectioned.gorman.vars |> filter(path == "african ") |> pull(title), 2)
+
+  # Use the columns if this to select
+  # combn(sectioned.gorman.vars |> filter(path == "african ") |> pull(title), 2)
   combos <- combn(sub_section_vectors$title, 2)
-  
+
   similarities <- apply(X = combos, MARGIN = 2, FUN = retrieve_combination_similarity, section_vectors = sub_section_vectors, type = type_of_similarity)
-  
+
   print("Finished one book in within.book.similarity")
   print(proc.time() - t1)
   return(similarities)
-  
 }
 
 plot_dist_corpus_project <- function(gorman_dist, data, cell_text_size = 4) {
-    
   attributes(gorman_dist)$Label <- as.factor(attributes(gorman_dist)$Label)
   attributes(gorman_dist)$Labels <- as.factor(attributes(gorman_dist)$Labels)
-  
-  
+
+
   mat <- as.matrix(gorman_dist)
   d_long <- expand.grid(Var1 = as.factor(rownames(mat)), Var2 = as.factor(colnames(mat)))
   d_long$value <- as.vector(mat)
@@ -1140,19 +1156,61 @@ plot_dist_corpus_project <- function(gorman_dist, data, cell_text_size = 4) {
   d_long$y_axis <- rep(1:nrow(data), each = nrow(data))
   d_long <- as.data.frame(d_long)
   graph <- fviz_dist(gorman_dist, show_labels = TRUE) + scale_x_discrete(labels = attributes(gorman_dist)$Labels) + scale_y_discrete(labels = rev(attributes(gorman_dist)$Labels))
-  graph <- graph + 
+  graph <- graph +
     geom_tile(
       data = d_long,
-      aes(x = x_axis, y = rev(y_axis), fill = value), 
+      aes(x = x_axis, y = rev(y_axis), fill = value),
       inherit.aes = FALSE
     ) +
     geom_text(
       data = d_long,
-      aes(x = x_axis, y = rev(y_axis), label = value), 
-      color = "black", 
+      aes(x = x_axis, y = rev(y_axis), label = value),
+      color = "black",
       size.unit = "pt",
       size = cell_text_size,
-      inherit.aes = FALSE) 
+      inherit.aes = FALSE
+    )
+}
+
+## Finding most similar passages in set of texts
+
+# NOTE: UNTESTED
+#' lowest_dissimilarities
+#'
+#' Get the indices of the lowest dissimilarities between the target and any other texts given in source_dist
+#'
+#' @param target A length one character vector with a partial or whole match to a name in the format {title}_{book}_{section}
+#' @param source_dist A dist object or equivalent matrix including in its labels a name or names that target would partially match.
+#'
+#' @return A matrix with x,y indices from source_dist (or matrix resulting from calling `as.matrix()` on source_dist) sorted by lowest to highest dissimilarities
+#' @export
+lowest_dissimilarities <- function(target, source_dist) {
+  # Test for algorithm-breaking inputs
+  stopifnot(any(c("matrix", "dist") %in% class(source_dist)))
+  if ("matrix" %notin% class(source_dist)) {
+    mat <- as.matrix(source_dist)
+  } else {
+    mat <- source_dist
+  }
+  stopifnot("dissimilarity matrix has different row and column names" = all(colnames(mat) == rownames(mat)))
+  stopifnot("source_dist is not a matrix with equal rows and columns" = nrow(mat) == ncol(mat))
+  stopifnot("'target' does not match any titles in the given source_dist" = any(str_starts(colnames(mat), target)))
+
+  # get all dissimilarity scores in order from lowest to highest
+  mat_culled <- mat[,colnames(mat)[str_starts(colnames(mat), target)]]
+  mat_lower <- deh.utilities::clear_upper_diag(mat_culled)
+  sort_scores(mat_lower)
+}
+
+sort_scores <- function(mat) {
+  scores <- sort(unique(unclass(mat)))
+  locations <- purrr::map_int(scores, ~ which(mat == .x))
+  matrix(
+    c(index_to_row(locations, mat), index_to_column(locations, mat)),
+    nrow = length(locations),
+    ncol = 2
+  )
+  
 }
 
 # Utils ----------------------
@@ -1169,7 +1227,7 @@ index_to_row <- function(indices, matrix) {
 
 index_to_column <- function(indices, matrix) {
   stopifnot(is.numeric(indices) && is.matrix(matrix))
-  
+
   rows <- nrow(matrix)
   for (i in seq_along(indices)) {
     indices[i] <- ((indices[i] - 1) %/% rows) + 1
