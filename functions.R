@@ -27,6 +27,7 @@ library(data.table)
 library(collapse)
 library(logger)
 library(progress)
+library(RColorBrewer)
 
 conflict_prefer("select", "dplyr", "MASS")
 conflicts_prefer(
