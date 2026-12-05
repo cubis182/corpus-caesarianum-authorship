@@ -1160,3 +1160,13 @@ index_to_row <- function(indices, matrix) {
   row_nums[which(row_nums == 0)] <- dim(matrix)[[1]]
   row_nums
 }
+
+index_to_column <- function(indices, matrix) {
+  stopifnot(is.numeric(indices) && is.matrix(matrix))
+  
+  rows <- nrow(matrix)
+  for (i in seq_along(indices)) {
+    indices[i] <- ((indices[i] - 1) %/% rows) + 1
+  }
+  indices
+}

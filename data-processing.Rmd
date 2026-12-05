@@ -83,48 +83,6 @@ source("functions.R")
 
 ```{r Get postagged_only.csv. Big data!}
 
-# dims <- c(
-#   "title", 
-#   "author", 
-#   "book",
-#   "section",
-#   "path",
-#   "form",
-#   "lemma",
-#   "tag",
-#   "Aspect",
-#   "Mood",
-#   "Number",
-#   "Person",
-#   "Tense",
-#   "VerbForm",
-#   "Voice",
-#   "Case",
-#   "PronType",
-#   "Gender",
-#   "Polarity",
-#   "Degree",
-#   "NumType",
-#   "Deprel",
-#   "parent_form",
-#   "parent_lemma",
-#   "parent_tag",
-#   "parent_Aspect",
-#   "parent_Mood",
-#   "parent_Number",
-#   "parent_Person",
-#   "parent_Tense",
-#   "parent_VerbForm",
-#   "parent_Voice",
-#   "parent_Case",
-#   "parent_PronType",
-#   "parent_Gender",
-#   "parent_Polarity",
-#   "parent_Degree",
-#   "parent_NumType",
-#   "parent_Deprel"
-# )
-
 data <- fread("./postagged/postagged-texts.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
 
 data <- bind_rows(
@@ -2509,10 +2467,27 @@ Get location of smallest dissimilarity:
 
 ```{r}
 mat <- as.matrix(phil14_dist)
+lower_only <- deh.utilities::clear_upper_diag(mat)
+
 # mat[,str_starts(colnames(mat), "philippics_14")]
 
-inds <- indices_to_row(which(mat == min(mat[mat > 0])), mat)
+dist_values <- sort(as.numeric(lower_only[lower_only > 0]), decreasing = FALSE)
 
-rownames(mat)[inds]
+range <- 20
+# Get indices of values in the top five lowest
+rows <- index_to_row(indices = which(lower_only %in% dist_values[1:range]), matrix = lower_only)
+cols <- index_to_column(indices = which(lower_only %in% dist_values[1:range]), matrix = lower_only)
+
+setNames(rownames(lower_only)[rows], colnames(lower_only)[cols])
+
+```
+
+Some tests:
+
+```{r}
+comp <- sectioned.gorman.vars[sectioned.gorman.vars$title %in% c("philippics_14_12", "gallic_5_12"),sapply(sectioned.gorman.vars, is.numeric)]
+comp <- t(comp)
+
+colnames(comp) <- c("a", "b")
 ```
 
