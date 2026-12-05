@@ -564,17 +564,15 @@ count_combinations_per_section <- function(combinations, source_data, title_str)
   # ) %>%
   # bind_cols(combinations, .) |>
   # mutate(n = n * norm_val, title = title_str)
-
-  if (is.null(getAnywhere("gorman_prog")))
-	  stop("Cannot find progress bar")
-
-
-  # browser()
-  message <- paste0(glue::glue("Finished counting combinations for {title_str}"), as.character(proc.time() - t1), collapse = "\n")
-  gorman_prog$message(message)
-  gorman_prog$tick()
-
+  tryCatch(
+    gorman_prog <- env_get(caller_env(), "gorman_prog", inherit = TRUE),
+    error = function(cnd) abort("Could not find a defined progress bar named 'gorman_prog' when looking recursively through caller environment and its parents")
+  )
   
+  # note: must declare the progress bar in the global environment, since that is where the function used in group map is called?
+  
+  msg <- paste(glue::glue("Finished counting combinations for {title_str[[1]]} in "), (proc.time() - t1)[["elapsed"]])
+  gorman_prog$tick(tokens = list(mess = msg))
   
   return_value
 }
@@ -641,7 +639,7 @@ get_vars_gorman <- function(mode = "book", source, presupplied_variables = NULL)
     # more efficient than using rows
     presupplied_variables <- t(as.matrix(presupplied_variables))
 
-    gorman_prog <- progress_bar(total = length(unique(source_data$title)))
+    gorman_prog <- progress_bar$new(total = length(unique(source_data$title)), format = ":mess [:bar] :percent")
     
     all_vars <- source_data |>
       # For debugging:
