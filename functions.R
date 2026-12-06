@@ -1348,3 +1348,27 @@ index_to_column <- function(indices, matrix) {
   }
   indices
 }
+
+# x is a vector, y is a list of vectors of the same type
+helper_in_list <- function(x, y) {
+  # use setdiff so order doesn't matter
+  any(purrr::map_lgl(y, ~ length(setdiff(.x, x)) == 0))
+}
+  
+unique_rows_m <- function(mat) {
+  results <- list()
+  for (i in seq(nrow(mat))) {
+    if (helper_in_list(mat[i,], results)) {
+      next
+    } else {
+      results[[length(results) + 1]] <- mat[i,]
+    }
+    
+  }
+  
+  return_mat <- matrix(NA, length(results), ncol(mat))
+  
+  for (i in seq_along(results))
+    return_mat[i,] <- results[[i]]
+  return_mat
+}

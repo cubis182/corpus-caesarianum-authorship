@@ -2498,6 +2498,8 @@ Some setup:
 
 rm(list = setdiff(ls(), "params"))
 source("functions.R")
+library(LiblineaR)
+library(deh.utilities)
 
 data <- fread("./postagged/postagged-texts.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
 
@@ -2568,6 +2570,8 @@ all_vars %<>% scale_df()
 rm(custom_lookup, cite_lookup)
 ```
 
+## Compare three authors
+
 First, let's look at the three main texts---Cicero, Sallust, and Caesar---again.
 
 ```{r}
@@ -2575,6 +2579,172 @@ all_vars_split <- all_vars %>% mutate(authors = author_name_lookup[vectorized_ti
   filter_out(is.na(authors))
 # Ensure each book is represented
 divided <- spec_sample(all_vars_split, divide_by_book, train_test) 
+test_set <- divided[divided$test,] %>% select(-test) 
+train_set <- divided[!divided$test,] %>% select(-test)
 
+```
+
+Train the linear model:
+
+```{r}
+author_model <- LiblineaR(data = train_set %>% select(where(is.numeric)), target = train_set$authors, type = 0, cost = 0.5)
+```
+
+
+```{r}
+titles <- test_set$title
+
+print(model_benchmark <- fmeasure_LiblineaR(author_model, test_set %>% select(where(is.numeric)), titles = titles, labels = author_name_lookup[vectorized_title_segment(titles)]))
+```
+
+Okay, the F-measure is fairly high compared to our other results, at 0.83.
+
+## Internal Caesar Classifier
+
+Let's repeat the internal Caesar test:
+
+```{r}
+all_vars_split <- all_vars %>% mutate(authors = classifier_name_lookup[vectorized_title_segment(title)]) %>%
+  filter_out(is.na(authors))
+divided <- spec_sample(all_vars_split, divide_by_book, train_test) 
+accurate <- divided %>%
+   split(f = .$test)
+accurate_train <- accurate$`FALSE`
+test_set <- accurate$`TRUE`
+```
+
+```{r}
+random_train <- accurate_train %>% 
+  mutate(authors = sample(c(rep("caesar", nrow(accurate_train) %/% 2), rep("contributor", nrow(accurate_train) %/% 2), c(rep("contributor", nrow(accurate_train) %% 2))), size = nrow(accurate_train)))
+```
+
+
+Now, with the data at hand, we can train two models:
+
+```{r}
+model_accurate <- LiblineaR(data = accurate_train %>% select(where(is.numeric)), target = accurate_train$authors, type = 0, cost = 0.5)
+
+model_random <- LiblineaR(data = random_train %>% select(where(is.numeric)), target = random_train$authors, type = 0, cost = 0.5)
+```
+
+To get the labels and everything else we need: 
+
+```{r}
+
+titles <- test_set$title
+
+print(model_benchmark <- fmeasure_test_LiblineaR(model_random, model_accurate, test_set %>% select(where(is.numeric)), title = titles, labels = classifier_name_lookup[vectorized_title_segment(titles)]))
+
+```
+
+## Compare most dissimilar Cicero texts
+
+Now we need to sort the Cicero texts by their dissimilarity; let's take a look at gorman.vars again. Re-run the first cell under the Clustering heading if necessary.
+
+```{r}
+
+gorman_with_rownames <- gorman.vars %>% column_to_rownames("title")
+gorman_dist <- get_dist(gorman_with_rownames, method = params$dist_method)
+
+gorman_mat <- as.matrix(gorman_dist)
+```
+
+```{r}
+# Get only the parts corresponding to Cicero.
+column_slice <- colnames(gorman_mat)[author_name_lookup[colnames(gorman_mat)] == "cicero"]
+row_slice <- rownames(gorman_mat)[author_name_lookup[rownames(gorman_mat)] == "cicero"]
+gorman_mat <- gorman_mat[row_slice,column_slice]
+```
+
+```{r, get-sorted-score-indices}
+sorted_i <- sort_scores(clear_upper_diag(gorman_mat))
+
+# only keep the latter half, the most dissimilar
+# sorted_i <- sorted_i[(nrow(sorted_i) %/% 2):nrow(sorted_i),]
+# Okay, this actually included everything; we need to find the length of the ones NOT equal to (1,1), the divide THAT in half. 
+
+# We'll just do this manually, since I am running out of energy today
+sorted_i <- sorted_i[211:nrow(sorted_i),]
+sorted_i <- sorted_i[(nrow(sorted_i) %/% 2):nrow(sorted_i),]
+```
+
+```{r}
+# Now, to get only the unique combinations:
+# unique_dist <- unique_rows_m(sorted_i)
+
+```
+
+Well, commented this last cell out, since it seems like they are already only unique combinations (just needed to confirm, I hadn't tested that my function actually worked).
+
+Remember that column one is rows, column two is columns:
+
+```{r}
+# reversing so the most different appear at the top
+lhs <- rev(rownames(gorman_mat)[sorted_i[,1]])
+rhs <- rev(colnames(gorman_mat)[sorted_i[,2]])
+df <- tibble(lhs = lhs, rhs = rhs)
+df
+```
+
+Enough of this manual nonsense, let's just brute force it.
+
+```{r}
+names <- 1:20
+combinations <- combn(names, 10)
+
+highest_avg <- 0
+set <- numeric()
+for (i in seq(ncol(combinations))) {
+  other_texts <- setdiff(names, combinations[,i])
+  # Ensure that we have only unique scores, and they aren't duplicated
+  values <- unique(as.numeric(gorman_mat[combinations[,i],other_texts]))
+  # Ensure in our calculation that the zeroes don't affect anything (though they should be the same every time)
+  if (mean(values[values > 0]) > highest_avg) {
+    highest_avg <- mean(values[values > 0])
+    set <- combinations[,i]
+  }
+}
+# Final results
+set_a <- rownames(gorman_mat)[set]
+set_b <- rownames(gorman_mat)[setdiff(names, set)]
+set_a
+set_b
+```
+
+Okay, now we are prepared to split Cicero into two sets:
+
+```{r}
+# let's just reuse the previous one
+cicero_sets <- setNames(rep(c("set_a", "set_b"), each = 10), c(set_a, set_b))
+
+all_vars_split <- all_vars %>% mutate(authors = cicero_sets[vectorized_title_segment(title)]) %>%
+  filter_out(is.na(authors))
+divided <- spec_sample(all_vars_split, divide_by_book, train_test) 
+```
+
+```{r}
+cic_test_set <- divided[divided$test,] %>% select(-test) 
+cic_train_set <- divided[!divided$test,] %>% select(-test)
+```
+
+Train the linear model:
+
+```{r}
+cicero_model <- LiblineaR(data = cic_train_set %>% select(where(is.numeric)), target = cic_train_set$authors, type = 0, cost = 0.5)
+```
+
+```{r}
+titles <- cic_test_set$title
+print(model_benchmark <- fmeasure_LiblineaR(cicero_model, cic_test_set %>% select(where(is.numeric)), titles = titles, labels = cic_test_set$authors))
+
+prob <- prob_LiblineaR(cicero_model, cic_test_set %>% select(where(is.numeric)), titles = titles, labels = cic_test_set$authors)
+```
+
+How does it compare with the Caesar model?
+
+```{r}
+prob_caesar <- prob_LiblineaR(model_accurate, test_set %>% select(where(is.numeric)), titles = test_set$title, labels = test_set$authors)
+
+fmeasure_test_prob(prob, prob_caesar)
 ```
 
