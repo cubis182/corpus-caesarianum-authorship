@@ -2491,6 +2491,46 @@ comp <- t(comp)
 colnames(comp) <- c("a", "b")
 ```
 
+## BC 1/2 vs. BC 3
+
+```{r, prepare-data}
+# Get dissimilarity matrix of sections in BG 1.
+bc <- sectioned.gorman.vars[sectioned.gorman.vars$path %in% c("civil_1", "civil_2", "civil_3"),]
+
+bc %<>% column_to_rownames("title")
+log_debug(ncol(bc))
+bc %<>% purrr::keep(is.numeric)
+log_debug(ncol(bc))
+log_debug(paste(rownames(bc), collapse = "\n"))
+```
+
+```{r}
+bc_dist <- get_dist(bc, method = params$dist_method)
+
+fviz_dist(bc_dist, show_labels = FALSE)
+
+fclust::VAT(bc)
+```
+
+Get location of smallest dissimilarity:
+
+```{r}
+mat <- as.matrix(bc_dist)
+lowest_i <- lowest_dissimilarities("civil_3", mat)
+```
+
+Let's reverse the order to most to least similar, and get a few examples:
+
+```{r}
+df <- tibble(lhs = rev(rownames(mat)[lowest_i[,1]]), rhs = rev(colnames(mat)[lowest_i[,2]]))
+df
+
+df %>%
+  slice(1:20) %>%
+  gt() %>%
+  tab_header(title = "Most dissimilar sections in *BC*, from most dissimilar (top) to least") %>%
+  gt::gtsave(filename = "Images/most_dissimilar_BC_texts.png")
+```
 # Evaluate with a classifier
 
 Some setup:

@@ -1198,8 +1198,9 @@ lowest_dissimilarities <- function(target, source_dist) {
   stopifnot("'target' does not match any titles in the given source_dist" = any(str_starts(colnames(mat), target)))
 
   # get all dissimilarity scores in order from lowest to highest
-  mat_culled <- mat[,colnames(mat)[str_starts(colnames(mat), target)]]
-  mat_lower <- deh.utilities::clear_upper_diag(mat_culled)
+  mat_lower <- deh.utilities::clear_upper_diag(mat)
+  mat_culled <- mat_lower[,colnames(mat_lower)[str_starts(colnames(mat_lower), target)]]
+  
   sort_scores(mat_lower)
 }
 
