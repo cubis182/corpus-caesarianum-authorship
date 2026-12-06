@@ -1224,6 +1224,109 @@ sort_scores <- function(mat) {
   
 }
 
+# Classifier tests
+
+#' spec_sample
+#' 
+#' For use in the Corpus Caesarianum project only (currently). 
+#' Returns data with a 'groups' column or a modified 'title' column, according to the function names passed to the dots (...).
+#' This allows for easy sampling and reorganization of the data.
+#'
+#' @param data A data frame or tibble with the postagged text; each row is a word, and contains a 'title' column with information about the work and citation.
+#' @param ... A function in the pipeline defined in the body of this function. Names can be unquoted. Options are `scramble`, `subdivide`, `divide_by_section`, `divide_by_book`, `divide_by_author`, `divide_by_title`, `divided_by`, and `train_test`. See details.
+#' @param division_size Optional, used if `subdivide` is in the pipelin (see ...). Determines the size of each subsection in words.
+#' @param custom A character vector whose length is equal to nrow(data). A custom set to divide by.
+#' @param keep_groups Whether to keep the `groups` column in the output; generally, this is required behavior. However, if this is being passed on programmatically and the `groups` column is not expected in the output, it may be desirable to remove it.
+#'
+#' @returns A data frame of same length as `data` with new grouping applied.
+#' @export
+#' 
+#' @details
+#' The `data` argument should be the data frame, data table, or tibble retrieved from the .csv at postagged/postagged-texts.csv in the cubis182/corpus-caesarianum-authorship GitHub repo.
+#' It can also be in the same format, where the first five columns are:
+#'   * `title`: A character vector of format {title}-{book}-{section}
+#'   * `author`: A character vector of author names (not always accurate)
+#'   * `book`: The book number; defaults to 1 if the work is only one book.
+#'   * `section`: The section number, which is the next subdivision down from book numbers (could be "chapters" in Perseus' TEI XML)
+#'   * `path`: Another way of saying the name of the work.
+#' The remaining columns are various stylometric features of each word, and each row is a new word.
+#' 
+#' The `...` argument is a list of unquoted names describing the order in which to apply various processes. Here are the options:
+#'   * `scramble`: Cannot come before a grouping function (see others below). Does not change the order of the groups, but scrambles the order within groups, usually to make dividing into test and train samples later more effective.
+#'   * `subdivide`: Cannot come before a grouping function (see others below). Divides each grouping into sections roughly the size of the `division_size` argument. The final group may be smaller, as whatever is left over at the end of the grouping forms the last group (that is, its size is `nrow(data[data$groups == group]) %% division_size`)
+#'   * `train_test`: Cannot come before a grouping function (see others below). Adds a `test` column containing a logical vector, where TRUE means the row belongs to the test set, and FALSE means it belongs to the training set. It favors a 80% training, 20% test set.
+#'   * `divide_by_section`: A grouping function. Causes other functions in the pipeline to operate on each subsection of a work at a time.
+#'   * `divide_by_book`: A grouping function. Causes other functions in the pipeline to operate on one book of each work at a time.
+#'   * `divide_by_author`: A grouping function. Causes other functions in the pipeline to operate on each author at a time (currently is bad and requires the `author_name_lookup` variable to be in the global environment).
+#'   * `divide_by_title`: A grouping function. Causes other functions in the pipeline to operate on each full text (i.e. Gallic War, Civil War, etc.)
+#'   * `divide_by`: A grouping function. Causes other functions in the pipeline to operate on each grouping identified in the `custom` argument.
+#'   
+#'
+#' @examples
+spec_sample <- function(data, ..., division_size = 0, custom, keep_groups = TRUE) {
+  # The dots are a list of functions, in order.
+  scramble <- function(x) {
+    stopifnot("Cannot use scramble before a divide_* function"=!is.null(x$groups))
+    
+    x %>%
+      slice_sample(by = groups, prop = 1.0)
+  }
+  subdivide <- function(x) {
+    stopifnot("Cannot use subdivide before a divide_* function"=!is.null(x$groups))
+    stopifnot("Division size is greater than number of words in chosen segment"=division_size < nrow(groups))
+    
+    x %>%
+      group_by(groups) %>%
+      mutate(subgroup = c(
+        rep(1:((length(groups) %/% division_size)), each = division_size), 
+        rep( ((length(groups) %/% division_size)),  ( length(groups) %% division_size )))) %>%
+      unite(col = "groups", groups, subgroup)%>%
+      ungroup()
+  }
+  divide_by_section <- function(x) {
+    x$groups <- vectorized_title_segment(x$title, "section")
+    x
+  }
+  divide_by_book <- function(x) {
+    x$groups <- vectorized_title_segment(x$title)
+    x
+  }
+  divide_by_author <- function(x) {
+    x$groups <- author_name_lookup[vectorized_title_segment(x$title)]
+    x
+  }
+  divide_by_title <- function(x) {
+    x$groups <- x$title
+    x
+  }
+  divide_by <- function(x) {
+    stopifnot("Must provide grouping column as string to `custom` argument"=!missing(custom))
+    
+    abort("Not implemented")
+  }
+  train_test <- function(x) {
+    stopifnot("Cannot use subdivide before a divide_* function"=!is.null(x$groups))
+    
+    # Add a 'test' column which divides into train and test sets; TRUE is test, FALSE is train
+    x %>%
+      group_by(groups) %>%
+      mutate(test = sample(c(rep(TRUE, length(groups) %/% 5), rep(FALSE, length(groups) - (length(groups) %/% 5))))) %>%
+      ungroup()
+  }
+  
+  dots <- ensyms(...)
+  # To call each function, loop over dots and call eval(.arg)(VALUE) on each one,
+  # where `.arg` is each item in the loop, and the VALUE is what we're calling it on
+  
+  # Run pipeline IN ORDER
+  new_data <- data
+  for (.arg in dots) {
+    new_data <- eval(.arg)(new_data)
+  }
+  
+  if (keep_groups) new_data else new_data %>% select(-groups)
+}
+
 # Utils ----------------------
 
 # TODO NEEDS TEST, make sure results are all valid row numbers (seq_along(dim(matrix)[[1]]))

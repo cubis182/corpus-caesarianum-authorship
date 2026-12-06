@@ -2491,3 +2491,90 @@ comp <- t(comp)
 colnames(comp) <- c("a", "b")
 ```
 
+# Evaluate with a classifier
+
+Some setup:
+```{r Get postagged_only.csv. Big data!}
+
+rm(list = setdiff(ls(), "params"))
+source("functions.R")
+
+data <- fread("./postagged/postagged-texts.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
+
+data <- bind_rows(
+  data,
+  fread("./postagged/postagged-cicero.csv", na.strings = "", col.names = colnames(data), stringsAsFactors = TRUE)[-1,],
+  fread("./postagged/postagged-sallust.csv", na.strings = "", col.names = colnames(data), stringsAsFactors = TRUE)[-1,]
+  )
+
+summary(data)
+```
+
+```{r processing-1, collapse=TRUE}
+# Change some of the data types and rename certain values; details available in functions.R
+data %<>% prepare_data()
+summary(data)
+
+```
+
+
+We first need to divide the author into even sections. This way, there is no question whether the unevenness of the sections affects the results, and the number of sections will actually correspond to the relative size of each work. The use of an F-measure will help in weighting the accuracy so it is not affected by this.
+
+```{r, eval=FALSE}
+test <- spec_sample(data, divide_by_author, subdivide, scramble, division_size = 75)
+if (any(is.na(test$groups))) abort("Error! NA values found in `test`")
+```
+
+Looks good! Now, to get the list of features:
+
+```{r}
+load(paste0("type_value_pairs.RData"))
+```
+
+Custom lookup table for getting the citations back later:
+
+```{r}
+authors <- author_name_lookup[vectorized_title_segment(test$title)]
+new_groups <- test$groups
+
+custom_lookup <- setNames(authors, nm = new_groups)
+```
+
+Then to get the counts:
+```{r}
+all_vars <- get_vars_gorman("groups", test, presupplied_variables = type_value_pairs) 
+all_vars %<>%
+  select_top_variables(criterion = "sum") %>%
+  transpose_all_vars()
+```
+
+Cleanup and scaling:
+
+```{r}
+all_vars$authors <- custom_lookup[all_vars$title]
+
+# add citations back in
+cite_lookup <- setNames(test$title, nm = test$groups)
+
+all_vars %<>% relocate("authors", .before = 2) %>%
+  mutate(cite = cite_lookup[title], .before = 3)
+
+all_vars$sample <- all_vars$title
+all_vars$title <- all_vars$cite
+all_vars$cite <- NULL
+
+all_vars %<>% scale_df()
+
+rm(custom_lookup, cite_lookup)
+```
+
+First, let's look at the three main texts---Cicero, Sallust, and Caesar---again.
+
+```{r}
+all_vars_split <- all_vars %>% mutate(authors = author_name_lookup[vectorized_title_segment(title)]) %>%
+  filter_out(is.na(authors))
+# Ensure each book is represented
+divided <- spec_sample(all_vars_split, divide_by_book, train_test) 
+
+```
+
