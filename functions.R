@@ -1214,8 +1214,8 @@ lowest_dissimilarities <- function(target, source_dist) {
 #' @examples
 sort_scores <- function(mat) {
   stopifnot("Must be a 2D matrix" = length(dim(mat)) == 2)
-  scores <- sort(unique(unclass(mat)))
-  locations <- purrr::map_int(scores, ~ which(mat == .x))
+  scores <- sort(unique(as.numeric(mat)))
+  locations <- purrr::map_int(scores, ~ which(mat == .x)[1])
   matrix(
     c(index_to_row(locations, mat), index_to_column(locations, mat)),
     nrow = length(locations),
