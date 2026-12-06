@@ -28,6 +28,7 @@ library(collapse)
 library(logger)
 library(progress)
 library(RColorBrewer)
+library(rlang)
 
 conflict_prefer("select", "dplyr", "MASS")
 conflicts_prefer(
@@ -1202,7 +1203,17 @@ lowest_dissimilarities <- function(target, source_dist) {
   sort_scores(mat_lower)
 }
 
+#' sort_scores
+#' 
+#' This is meant as a helper functions to lower_dissimilarities. Get a matrix that indexes the original 2D matrix so that the scores are ordered in ascending order
+#'
+#' @param mat A 2D numeric matrix (a character matrix could work, but the simplicity of base R's lexicographic ordering would make it undesirable).
+#'
+#' @returns A 2D matrix used to index from the original matrix (the first column is the row numbers, the second the column numbers)
+#'
+#' @examples
 sort_scores <- function(mat) {
+  stopifnot("Must be a 2D matrix" = length(dim(mat)) == 2)
   scores <- sort(unique(unclass(mat)))
   locations <- purrr::map_int(scores, ~ which(mat == .x))
   matrix(
