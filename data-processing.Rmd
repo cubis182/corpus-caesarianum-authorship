@@ -1897,7 +1897,54 @@ df %<>% pivot_wider(names_from = col2, values_from = pvalue)
 
 # Investigating Dissimilarities
 
-Our first goal is to better visualize the instability within authors. We
+Our first goal is to figure out also how much variability there is within each author. Ultimately, visualizing the differences between genres by looking at the differences within books, as I originally did in the next section, seems not quite right. The measurements should be taken both within and *across* books, as long as the comparisons are only between sections by the same author. I could also do it by groups of words (say, groups of 100 words instead of sections), but I want to try this first by changing only one parameter; then we can try again with even section sizes and see how it goes.
+
+Here is the original code for getting dissimilarities within books:
+
+```{r, eval=FALSE}
+scores.correlation.per.text <- tapply(sectioned.gorman.vars, INDEX = sectioned.gorman.vars$path, FUN = within.book.similarity, rows = 40, type_of_similarity = "spearman")
+```
+
+It should just work if we pass a different INDEX (I should have named the function differently, because it actually is quite flexible). Here's the current source code:
+
+```{r, eval=FALSE}
+function(section_vectors, rows, type_of_similarity = "spearman") {
+  # Ensure that sample doesn't try to sample more cases than there are rows
+  number_of_rows <- nrow(section_vectors)
+  if (rows > number_of_rows) rows <- number_of_rows
+  
+  # Sample a random number based on the `rows` argument
+  sub_section_vectors <- section_vectors[sample(1:number_of_rows, rows), ]
+  # browser()
+
+  log_info("Starting sub_section_vectors...")
+  t1 <- proc.time()
+
+  # Use the columns if this to select
+  # combn(sectioned.gorman.vars |> filter(path == "african ") |> pull(title), 2)
+  # This gets every combination of sections in the sample
+  combos <- combn(sub_section_vectors$title, 2)
+  
+  # Gets the similarities between all pairs identified in `combos`
+  similarities <- apply(X = combos, MARGIN = 2, FUN = retrieve_combination_similarity, section_vectors = sub_section_vectors, type = type_of_similarity)
+
+  print("Finished one book in within.book.similarity")
+  print(proc.time() - t1)
+  return(similarities)
+}
+```
+
+I added some more comments to clarify the algorithm; let's try it again with authors:
+
+```{r}
+# picked 500 rows, which results in 124,750 pairs
+scores.correlation.per.author <- tapply(sectioned.gorman.vars, INDEX = author_name_lookup[sectioned.gorman.vars$path], FUN = within.book.similarity, rows = 500, type_of_similarity = params$dist_method)
+```
+
+
+## OBSOLETE Investigating Dissimilarities (orignal first heading)
+
+Our second goal is to better visualize the instability within authors. We
 could get a single value (average dissimilarity), which would be
 valuable if the dissimilarities are normally distributed, which I think
 they generally are. We could use box and whisker plots; at the very
@@ -2787,4 +2834,34 @@ prob_caesar <- prob_LiblineaR(model_accurate, test_set %>% select(where(is.numer
 
 fmeasure_test_prob(prob, prob_caesar)
 ```
+
+## *BG* 8 with another similar book, *BAlex.* 22-78
+
+Other good candidates that BG 8 could be compared with are *BG* 5 and *BG* 7
+
+```{r}
+all_vars_split <- all_vars %>%
+  filter(str_starts(title, "gallic_8|alexandrine_2"))
+```
+
+```{r}
+
+divided <- spec_sample(all_vars_split, divide_by_book, subdivide, train_test)
+train_data <- divided[!divided$test,] %>% select(-test)
+test_data <- divided[divided$test,] %>% select(-test)
+```
+
+```{r}
+model_bg8_balex2 <- LiblineaR(train_data %>% select(where(is.numeric)), vectorized_title_segment(train_data$title), cost = 0.5)
+```
+
+```{r}
+prob <- prob_LiblineaR(model_bg8_balex2, test_data %>% select(where(is.numeric)), titles = test_data$title, labels = vectorized_title_segment(test_data$title))
+```
+
+```{r}
+fmeasure_prob(prob)
+```
+
+
 
