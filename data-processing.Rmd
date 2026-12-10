@@ -1937,9 +1937,78 @@ function(section_vectors, rows, type_of_similarity = "spearman") {
 I added some more comments to clarify the algorithm; let's try it again with authors:
 
 ```{r}
+# remove supplementary corpus
+core_caesar_with_comparisons <- sectioned.gorman.vars %>%
+  filter(str_starts(title, "gallic|civil") | author_name_lookup[path] %in% c("cicero", "sallust"))
+
 # picked 300 rows, which results in 44,850 pairs
 scores.correlation.per.author <- tapply(sectioned.gorman.vars, INDEX = author_name_lookup[sectioned.gorman.vars$path], FUN = within.book.similarity, rows = 300, type_of_similarity = params$dist_method)
 ```
+
+Let's get this ready for a faceted plot:
+
+```{r}
+# Has to be Caesar, Cicero, Sallust!
+df_author_variability <- tibble(
+  author = c(rep("caesar", length(scores.correlation.per.author$caesar)), rep("cicero", length(scores.correlation.per.author$cicero)), rep("sallust", length(scores.correlation.per.author$sallust))),
+  dissimilarities = unlist(scores.correlation.per.author)
+)
+```
+
+```{r}
+ggplot(df_author_variability, aes(dissimilarities)) + geom_histogram(binwidth = 0.01) + facet_wrap(facets = vars(author))
+```
+
+Are the differences in variances significant?
+
+```{r}
+library(car)
+
+leveneTest(df_author_variability$dissimilarities, df_author_variability$author)
+```
+Yes, their significant; what percentage difference is there? That is:
+
+(Caesar's variance - Cicero's variance) / Cicero's variance
+
+```{r}
+cic_var <- var(df_author_variability$dissimilarities[df_author_variability$author == "cicero"])
+caes_var <- var(df_author_variability$dissimilarities[df_author_variability$author == "caesar"])
+
+(caes_var - cic_var) / cic_var
+```
+That's not a very big difference regardless.
+
+What if we divide into even sections?
+
+```{r}
+data <- fread("./postagged/postagged-texts.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
+data %<>% 
+  prepare_data() %>%
+  filter_out(str_starts(title, "alexandrine|spanish|african")) 
+```
+
+```{r}
+divided <- spec_sample(data, divide_by_author, subdivide, division_size = 100, keep_groups = TRUE)
+
+load("type_value_pairs.RData")
+all_vars <- get_vars_gorman(source = divided, mode = "groups", presupplied_variables = type_value_pairs)
+all_vars %<>%
+  select_top_variables(criterion = "sum") %>%
+  transpose_all_vars()
+
+all_vars %<>%
+  mutate(author = unlist(str_split(title, "_"))[[1]], path = title) 
+
+all_vars %<>% relocate(author, .before = 1)
+```
+
+Let's do the above again:
+
+```{r}
+# picked 300 rows, which results in 44,850 pairs
+scores.correlation.per.author <- tapply(all_vars, INDEX = all_vars$author, FUN = within.book.similarity, rows = 300, type_of_similarity = params$dist_method)
+```
+
 
 
 ## OBSOLETE Investigating Dissimilarities (orignal first heading)

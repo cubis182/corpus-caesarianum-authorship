@@ -626,7 +626,7 @@ get_vars_gorman <- function(mode = "book", source, presupplied_variables = NULL)
       mutate(title = get_title_segment(title, "title"))
   } else if (mode == "chapter") {
     source_data <- source
-  } else if (mode == "groups") {
+  } else if (mode %in% c("groups", "group")) {
     source_data <- source |>
       mutate(title = groups)
   } else {
@@ -1099,7 +1099,7 @@ retrieve_combination_similarity <- function(combo, section_vectors, type) {
   
   vectors <- section_vectors |>
     filter(title %in% combo) |>
-    dplyr::select(-title, -path)
+    dplyr::select(where(is.numeric))
   # browser()
   vec_a <- vectors[1, ] |>
     t() |>
