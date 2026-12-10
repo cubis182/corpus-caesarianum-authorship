@@ -1090,6 +1090,13 @@ if (!"Kendall" %in% .packages()) library(Kendall)
 if (!"lsa" %in% .packages()) library(lsa)
 
 retrieve_combination_similarity <- function(combo, section_vectors, type) {
+  
+  tryCatch(
+    pb <- env_get(caller_env(2), "pb", inherit = TRUE),
+    error = function(cnd) abort("Could not find a defined progress bar named 'pb' when looking recursively through caller environment and its parents")
+  )
+  pb$tick()
+  
   vectors <- section_vectors |>
     filter(title %in% combo) |>
     dplyr::select(-title, -path)
@@ -1136,7 +1143,9 @@ within.book.similarity <- function(section_vectors, rows, type_of_similarity = "
   # Use the columns if this to select
   # combn(sectioned.gorman.vars |> filter(path == "african ") |> pull(title), 2)
   combos <- combn(sub_section_vectors$title, 2)
-
+  
+  pb <- progress_bar$new(total = ncol(combos), format = "[:bar] :percent (:current/:total ticks)")
+  
   similarities <- apply(X = combos, MARGIN = 2, FUN = retrieve_combination_similarity, section_vectors = sub_section_vectors, type = type_of_similarity)
 
   print("Finished one book in within.book.similarity")
