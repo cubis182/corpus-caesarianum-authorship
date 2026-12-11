@@ -68,6 +68,7 @@ library(pvclust)
 library(cowplot)
 library(gt)
 library(RColorBrewer)
+library(effectsize)
 
 conflict_prefer("select", "dplyr", "MASS")
 conflicted::conflicts_prefer(combinat::combn, dplyr::select, dplyr::filter)
@@ -1982,6 +1983,12 @@ What if we divide into even sections?
 
 ```{r}
 data <- fread("./postagged/postagged-texts.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
+data <- bind_rows(
+  data,
+  fread("./postagged/postagged-cicero.csv", na.strings = "", col.names = colnames(data), stringsAsFactors = TRUE)[-1,],
+  fread("./postagged/postagged-sallust.csv", na.strings = "", col.names = colnames(data), stringsAsFactors = TRUE)[-1,]
+  )
+
 data %<>% 
   prepare_data() %>%
   filter_out(str_starts(title, "alexandrine|spanish|african")) 
@@ -1997,9 +2004,8 @@ all_vars %<>%
   transpose_all_vars()
 
 all_vars %<>%
-  mutate(author = unlist(str_split(title, "_"))[[1]], path = title) 
-
-all_vars %<>% relocate(author, .before = 1)
+  mutate(author = unlist(map(str_split(title, "_"), 1)), path = title) %>%
+  relocate(author, .before = 1)
 ```
 
 Let's do the above again:
@@ -2009,6 +2015,50 @@ Let's do the above again:
 scores.correlation.per.author <- tapply(all_vars, INDEX = all_vars$author, FUN = within.book.similarity, rows = 300, type_of_similarity = params$dist_method)
 ```
 
+```{r}
+# Has to be Caesar, Cicero, Sallust!
+df_author_variability <- tibble(
+  author = c(rep("caesar", length(scores.correlation.per.author$caesar)), rep("cicero", length(scores.correlation.per.author$cicero)), rep("sallust", length(scores.correlation.per.author$sallust))),
+  dissimilarities = unlist(scores.correlation.per.author)
+)
+```
+
+```{r}
+ggplot(df_author_variability, aes(dissimilarities)) + geom_histogram(binwidth = 0.01) + facet_wrap(facets = vars(author))
+```
+Difference in variances:
+
+```{r}
+library(car)
+
+leveneTest(df_author_variability$dissimilarities, df_author_variability$author)
+```
+Yes, their significant; what percentage difference is there? That is:
+
+(Caesar's variance - Cicero's variance) / Cicero's variance
+
+```{r}
+cic_var <- var(df_author_variability$dissimilarities[df_author_variability$author == "cicero"])
+caes_var <- var(df_author_variability$dissimilarities[df_author_variability$author == "caesar"])
+
+(caes_var - cic_var) / cic_var
+```
+
+What about Cohen's *D*?
+
+```{r}
+cohens_d(df_author_variability$dissimilarities[df_author_variability$author == "cicero"], df_author_variability$dissimilarities[df_author_variability$author == "caesar"])
+```
+Effect size is similar to my calculation above, and anything from 0.2 to 0.5 is already considered small, so this is a very small effect size.
+
+What if we take words at random instead of going by authorship; what's the baseline then?
+
+```{r}
+#Ensure even number of each text
+all_vars_equal <- all_vars %>%
+  
+scores.correlation.random <- within.book.similarity(section_vectors = all_vars, rows = 300, type_of_similarity = params$dist_method)
+```
 
 
 ## OBSOLETE Investigating Dissimilarities (orignal first heading)
