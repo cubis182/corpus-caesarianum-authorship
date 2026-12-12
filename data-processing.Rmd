@@ -69,6 +69,7 @@ library(cowplot)
 library(gt)
 library(RColorBrewer)
 library(effectsize)
+library(treemap)
 
 conflict_prefer("select", "dplyr", "MASS")
 conflicted::conflicts_prefer(combinat::combn, dplyr::select, dplyr::filter)
@@ -2054,14 +2055,33 @@ Effect size is similar to my calculation above, and anything from 0.2 to 0.5 is 
 What if we take words at random instead of going by authorship; what's the baseline then?
 
 ```{r}
-#Ensure even number of each text
+#Ensure even number of sections from each text
 all_vars_equal <- all_vars %>%
-  
-scores.correlation.random <- within.book.similarity(section_vectors = all_vars, rows = 300, type_of_similarity = params$dist_method)
+  slice_sample(n = 300, by = author)
+scores.correlation.random <- within.book.similarity(section_vectors = all_vars_equal, rows = 300, type_of_similarity = params$dist_method)
+```
+```{r}
+var(scores.correlation.random)
+cic_var
+caes_var
+
+df_rand_vs_caes <- tibble(
+  name = c(rep("random", length(scores.correlation.random)), rep("caesar", sum(df_author_variability$author == "caesar"))),
+  values = c(scores.correlation.random, df_author_variability$dissimilarities[df_author_variability$author == "caesar"])
+)
+leveneTest(df_rand_vs_caes$values, df_rand_vs_caes$name)
+```
+
+```{r}
+# Means
+mean(scores.correlation.random)
+mean(scores.correlation.per.author$cicero)
+mean(scores.correlation.per.author$caesar)
 ```
 
 
-## OBSOLETE Investigating Dissimilarities (orignal first heading)
+
+## OBSOLETE Investigating Dissimilarities (original first heading)
 
 Our second goal is to better visualize the instability within authors. We
 could get a single value (average dissimilarity), which would be
@@ -2363,6 +2383,76 @@ if ("webshot2" %notin% .packages(all.available = TRUE)) install.packages("websho
 gtsave(diss_score_gt, "./Images/overview_table_ciceror.png")
 diss_score_gt
 ```
+
+## Treemap Diagram for Showing Sections
+
+```{r}
+# Relies on the `data` variable
+
+# Color them so that the randomly selected sections are clear; the first treemap will color Cicero, Caesar, and Sallust three different ways, with a darker shade for selected and lighter for not selected
+df_tree <- data %>%
+  mutate(book = vectorized_title_segment(title)) %>%
+  group_by(title, book) %>%
+  summarize(size = n()) %>%
+  treemap(index = c("book", "title"), vSize = "size", fontsize.labels = c(11, 0)) # Added fontsize option to speed up rendering considerably
+```
+Let's create visualizations for showing the variance in dissimilarity, then:
+
+```{r, author-by-author}
+# Each whole book is the same color, with Cicero, Caesar, and Sallust different colors.
+# Yes, I'm reusing the variable name, sue me
+
+palette_author <- setNames(brewer.pal(n = 3, name = "Set3"), c("caesar", "cicero", "sallust"))
+
+df_tree <- data %>%
+  mutate(book = vectorized_title_segment(title)) %>%
+  group_by(title, book) %>%
+  summarize(size = n()) %>%
+  mutate(color = palette_author[author_name_lookup[vectorized_title_segment(title)]]) %>%
+  treemap(index = c("book", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(0,11))
+```
+
+```{r, book-by-book}
+
+```
+
+```{r, section-by-section}
+# Need to slice_sample by bookk number, with n = 
+```
+
+### Treemap Optimization
+
+Okay, I need to go on a tangent to figure out why the `treemap()` function is so slow.
+
+```{r, eval=FALSE}
+# Trace right before the most expensive function to figure out what the `datlist` variable is
+trace(treemap, browser, at = 87)
+df_tree <- data %>%
+  mutate(book = vectorized_title_segment(title)) %>%
+  group_by(title, book) %>%
+  summarize(size = n()) %>%
+  mutate(color = palette_author[author_name_lookup[vectorized_title_segment(title)]]) 
+  treemap(df_tree, index = c("book", "title"), vSize = "size", vColor = "color", type = "color")
+untrace(treemap)
+```
+
+It looks like `createRec` is the place to look, let's trace it:
+
+```{r, eval=FALSE}
+trace(treemap:::createRec, browser, at = 6)
+treemap(df_tree, index = c("book", "title"), vSize = "size", vColor = "color", type = "color")
+untrace(treemap:::createRec)
+```
+It appears that, if a value above zero is passed to fontsize.labels for each aggregation level, then is uses an expensive `mapply()` operation in `str2rect()`, called in `createRec()`, called in `tmDrawRect()`, a helper function to treemap.
+
+If I pass zero for the second aggregation level, then in theory it should be faster. Let's try it.
+
+```{r, eval=FALSE}
+treemap(df_tree, index = c("book", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(11,0))
+```
+
+Okay! Now that we figured that out, let's put this in its own section.
+
 
 ## BG 1
 
