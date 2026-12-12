@@ -2408,19 +2408,56 @@ df_tree <- data %>%
   mutate(book = vectorized_title_segment(title)) %>%
   group_by(title, book) %>%
   summarize(size = n()) %>%
-  mutate(color = palette_author[author_name_lookup[vectorized_title_segment(title)]]) %>%
-  treemap(index = c("book", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(11,0))
+  mutate(
+    color = palette_author[author_name_lookup[vectorized_title_segment(title)]], 
+    book = lookup_table[book]
+    ) %>%
+  treemap(index = c("book", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(10,0))
 
-# Add legend with some info here
+# Add legend with some info here; this is supposed to clarify our KS results on the dissimilarity diagram
 ```
 
-```{r, book-by-book}
-
-```
 
 ```{r, section-by-section}
-# Need to slice_sample by bookk number, with n = 
+#palette
+
+# Need to slice_sample by book number, with n = 300 for each author.
+df_tree <- data %>%
+  mutate(book = vectorized_title_segment(title)) %>%
+  group_by(title, book) %>%
+  summarize(size = n()) %>%
+  ungroup() %>%
+  mutate(
+    color = palette_author[author_name_lookup[vectorized_title_segment(title)]], 
+    book = lookup_table[book]
+    ) %>%
+  arrange(color) %>%
+  slice_sample(n = 300, by = color) %>%
+  treemap(index = c("book", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(10,0))
+
 ```
+
+```{r, by-even-segments}
+# divide into groups of 100; this is already in the `divided` variable
+df_tree <- divided %>%
+  mutate(
+    book = vectorized_title_segment(title), 
+    title = groups,
+    author = author_name_lookup[book]
+    ) %>%
+  group_by(author, title) %>%
+  summarize(size = n()) %>%
+  ungroup() %>%
+  mutate(
+    color = palette_author[author]
+    ) %>%
+  arrange(color) %>%
+  slice_sample(n = 300, by = color)
+
+treemap(df_tree, index = c("author", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(10,0))
+
+```
+
 
 ### Treemap Optimization
 
