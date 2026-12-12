@@ -2409,7 +2409,9 @@ df_tree <- data %>%
   group_by(title, book) %>%
   summarize(size = n()) %>%
   mutate(color = palette_author[author_name_lookup[vectorized_title_segment(title)]]) %>%
-  treemap(index = c("book", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(0,11))
+  treemap(index = c("book", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(11,0))
+
+# Add legend with some info here
 ```
 
 ```{r, book-by-book}
