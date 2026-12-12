@@ -2455,9 +2455,33 @@ df_tree <- reduce(df_tree, ~ bind_rows(.x, .y))
 df_tree$color[df_tree$selection] <- section_selected[df_tree$color[df_tree$selection]]
 
 png("Images/by-section-samples.png")
-treemap(df_tree, index = c("book", "title"), vSize = "size", vColor = "color", type = "manual", fontsize.labels = c(10,0), title.legend = "Variance", palette = c(pal1[1:2], pal2[1:2], pal3[1:2]))
+tr_map <- treemap(df_tree, index = c("book", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(10,0), title.legend = "Variance", palette = c(pal1[2], pal2[1:2], pal3[1:2]))
 dev.off()
 
+# potential ggplot version:
+# data_ggplot <- tr_map[["tm"]] %>%
+#     as_tibble() %>%
+#     arrange(desc(vSize)) %>%
+#     mutate(rank = row_number(),
+#            xmax = x0 + w,
+#            ymax = y0 + h
+#     )
+# data_ggplot <- tr_map[["tm"]] %>%
+#     as_tibble() %>%
+#     arrange(desc(vSize)) %>%
+#     mutate(rank = row_number(),
+#            xmax = x0 + w,
+#            ymax = y0 + h
+#     )
+# p2 <- ggplot(data_ggplot) +
+#     geom_rect(aes(xmin = x0,
+#                   ymin = y0,
+#                   xmax = xmax,
+#                   ymax= ymax,
+#                   fill = vColor),
+#               size = 0.1,
+#               colour = "#1E1D23",
+#               alpha = 0.9) + scale_fill_discrete(palette = c(pal1[2], pal3[2], pal1[1], pal2[2], pal2[1]))
 ```
 
 ```{r, by-even-segments}
