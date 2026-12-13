@@ -1959,6 +1959,7 @@ df_author_variability <- tibble(
 
 ```{r}
 ggplot(df_author_variability, aes(dissimilarities)) + geom_histogram(binwidth = 0.01) + facet_wrap(facets = vars(author))
+ggplot(df_author_variability, aes(dissimilarities)) + stat_ecdf(geom = "step") + facet_wrap(facets = vars(author))
 ```
 
 Are the differences in variances significant?
@@ -2026,51 +2027,9 @@ df_author_variability <- tibble(
 
 ```{r}
 ggplot(df_author_variability, aes(dissimilarities)) + geom_histogram(binwidth = 0.01) + facet_wrap(facets = vars(author))
-```
-Difference in variances:
-
-```{r}
-library(car)
-
-leveneTest(df_author_variability$dissimilarities, df_author_variability$author)
-```
-Yes, their significant; what percentage difference is there? That is:
-
-(Caesar's variance - Cicero's variance) / Cicero's variance
-
-```{r}
-cic_var <- var(df_author_variability$dissimilarities[df_author_variability$author == "cicero"])
-caes_var <- var(df_author_variability$dissimilarities[df_author_variability$author == "caesar"])
-
-(caes_var - cic_var) / cic_var
+ggplot(df_author_variability, aes(dissimilarities)) + stat_ecdf(geom = "step") + facet_wrap(facets = vars(author))
 ```
 
-What about Cohen's *D*?
-
-```{r}
-cohens_d(df_author_variability$dissimilarities[df_author_variability$author == "cicero"], df_author_variability$dissimilarities[df_author_variability$author == "caesar"])
-```
-Effect size is similar to my calculation above, and anything from 0.2 to 0.5 is already considered small, so this is a very small effect size.
-
-What if we take words at random instead of going by authorship; what's the baseline then?
-
-```{r}
-#Ensure even number of sections from each text
-all_vars_equal <- all_vars %>%
-  slice_sample(n = 300, by = author)
-scores.correlation.random <- within.book.similarity(section_vectors = all_vars_equal, rows = 300, type_of_similarity = params$dist_method)
-```
-```{r}
-var(scores.correlation.random)
-cic_var
-caes_var
-
-df_rand_vs_caes <- tibble(
-  name = c(rep("random", length(scores.correlation.random)), rep("caesar", sum(df_author_variability$author == "caesar"))),
-  values = c(scores.correlation.random, df_author_variability$dissimilarities[df_author_variability$author == "caesar"])
-)
-leveneTest(df_rand_vs_caes$values, df_rand_vs_caes$name)
-```
 
 ```{r}
 # Means
