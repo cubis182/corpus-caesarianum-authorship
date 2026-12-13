@@ -44,6 +44,7 @@ data in the ./postagged folder.
 
 ```{r, Libraries, results='hide'}
 
+library(MASS)
 library(conflicted)
 library(factoextra)
 #library(dplyr)
@@ -2752,7 +2753,7 @@ train_set <- divided[!divided$test,] %>% select(-test)
 Train the linear model:
 
 ```{r}
-author_model <- LiblineaR(data = train_set %>% select(where(is.numeric)), target = train_set$authors, type = 0, cost = 0.5)
+author_model <- LiblineaR(data = train_set %>% select(where(is.numeric)), target = train_set$authors, type = 0, cost = 0.01)
 ```
 
 
