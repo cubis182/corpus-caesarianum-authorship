@@ -1128,7 +1128,6 @@ retrieve_combination_similarity <- function(combo, section_vectors, type) {
   }
 }
 
-
 within.book.similarity <- function(section_vectors, rows, type_of_similarity = "spearman") {
   # Ensure that sample doesn't try to sample more cases than there are rows
   number_of_rows <- nrow(section_vectors)
