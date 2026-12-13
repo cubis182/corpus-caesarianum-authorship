@@ -1964,22 +1964,7 @@ ggplot(df_author_variability, aes(dissimilarities)) + stat_ecdf(geom = "step") +
 
 Are the differences in variances significant?
 
-```{r}
-library(car)
 
-leveneTest(df_author_variability$dissimilarities, df_author_variability$author)
-```
-Yes, their significant; what percentage difference is there? That is:
-
-(Caesar's variance - Cicero's variance) / Cicero's variance
-
-```{r}
-cic_var <- var(df_author_variability$dissimilarities[df_author_variability$author == "cicero"])
-caes_var <- var(df_author_variability$dissimilarities[df_author_variability$author == "caesar"])
-
-(caes_var - cic_var) / cic_var
-```
-That's not a very big difference regardless.
 
 What if we divide into even sections?
 
