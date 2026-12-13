@@ -2127,12 +2127,12 @@ ggplot(tb_dists, aes(name, dissimilarities)) + geom_boxplot(notch = TRUE)
 Some things worth noting about the table above:
 * The mean is skewed much higher in Caesar, as visible in the boxplots, showing how much more variation there is and the tendency to greater dissimilarities than within works of Cicero. You can see how top-heavy it is in the notched boxplot
 * The median being higher in *BG*/*BC* is statistically significant, as the notches and the table shows.
-* The only other thing we should do here is the KS test on Caesar vs. Cicero by book, which we do have in the notebook down below
+* The only other thing we should do here is the KS test on Caesar vs. Cicero by book, which we do have in the notebook down below.
 
 To this last point, let's look at the ecdf plot:
 
 ```{r}
-ggplot(tibble(caesar = book_caes), aes(caesar, color = "BG/BC")) + stat_ecdf(geom = "step") + stat_ecdf(data = tibble(cicero = book_cic), mapping = aes(cicero, colour = "Cicero")) 
+ggplot(tibble(caesar = book_caes), aes(caesar, color = "BG/BC")) + stat_ecdf(geom = "step") + stat_ecdf(data = tibble(cicero = book_cic), mapping = aes(cicero, colour = "Cicero")) + labs(title = "Book-by-book dissimilarities in Cicero and Caesar")
 ```
 Look at that distance! KS test gets:
 
