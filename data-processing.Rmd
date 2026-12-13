@@ -1978,7 +1978,15 @@ data %<>%
 ```
 
 ```{r}
-divided <- spec_sample(data, divide_by_author, subdivide, division_size = 100, keep_groups = TRUE)
+divided <- spec_sample(
+  data, 
+  divide_by_author, 
+  subdivide, 
+  division_size = 100, 
+  keep_groups = TRUE
+                      ) %>%
+  mutate(author = author_name_lookup[vectorized_title_segment(title)])
+  
 
 load("type_value_pairs.RData")
 all_vars <- get_vars_gorman(source = divided, mode = "groups", presupplied_variables = type_value_pairs)
@@ -1995,7 +2003,7 @@ Let's do the above again:
 
 ```{r}
 # picked 300 rows, which results in 44,850 pairs
-scores.correlation.per.author <- tapply(all_vars, INDEX = all_vars$author, FUN = within.book.similarity, rows = 300, type_of_similarity = params$dist_method)
+scores.correlation.per.author <- tapply(all_vars, INDEX = all_vars$author, FUN = within.book.similarity, type_of_similarity = params$dist_method)
 ```
 
 ```{r}
@@ -2011,318 +2019,141 @@ ggplot(df_author_variability, aes(dissimilarities)) + geom_histogram(binwidth = 
 ggplot(df_author_variability, aes(dissimilarities)) + stat_ecdf(geom = "step") + facet_wrap(facets = vars(author))
 ```
 
+How does it compare with random selections of sections?
 
 ```{r}
+# Get 300 equally-sized sections from each author, so each author is equally represented in the output
+random_sections <- unlist(tapply(divided$groups, divided$author, \(x) sample(unique(x), size = 300)),
+                          use.names = FALSE)
+
+all_vars_random <- get_vars_gorman(source = divided[divided$groups %in% random_sections,], mode = "groups", presupplied_variables = type_value_pairs)
+all_vars_random %<>%
+  select_top_variables(criterion = "sum") %>%
+  transpose_all_vars()
+
+all_vars_random %<>%
+  mutate(author = unlist(map(str_split(title, "_"), 1)), path = title) %>%
+  relocate(author, .before = 1)
+
+scores.correlation.random <- within.book.similarity(all_vars_random, type_of_similarity = params$dist_method)
+```
+
+Let's do this for Gorman variables real quick, by book:
+
+```{r}
+gorman.vars <- load_vars(file.vars.gorman, subset = TRUE) %>%
+  filter_out(str_starts(title, "alexandrine|spanish|african"))
+scores.correlation.by.book <- tapply(gorman.vars, INDEX = author_name_lookup[gorman.vars$title], FUN = within.book.similarity, type = params$dist_method)
+```
+All books at random:
+
+```{r}
+scores.correlation.by.book.random <- within.book.similarity(gorman.vars, type = params$dist_method)
+```
+
+
+```{r}
+# Descriptive statistics
 # Means
-mean(scores.correlation.random)
-mean(scores.correlation.per.author$cicero)
-mean(scores.correlation.per.author$caesar)
-```
+random <- scores.correlation.random
+caes_d <- scores.correlation.per.author$caesar
+cic_d <- scores.correlation.per.author$cicero
+book_rand <- scores.correlation.by.book.random
+book_caes <- scores.correlation.by.book$caesar
+book_cic <- scores.correlation.by.book$cicero
 
+iqrs <- c(1.58 * (IQR(random) / sqrt(length(random))),
+    1.58 * (IQR(caes_d) / sqrt(length(caes_d))),
+    1.58 * (IQR(cic_d) / sqrt(length(cic_d))),
+    1.58 * (IQR(book_rand) / sqrt(length(book_rand))),
+    1.58 * (IQR(book_caes) / sqrt(length(book_caes))),
+    1.58 * (IQR(book_cic) / sqrt(length(book_cic))))
 
-
-## OBSOLETE Investigating Dissimilarities (original first heading)
-
-Our second goal is to better visualize the instability within authors. We
-could get a single value (average dissimilarity), which would be
-valuable if the dissimilarities are normally distributed, which I think
-they generally are. We could use box and whisker plots; at the very
-least, even if it would be too much going on for a single visualization
-in the paper, it will help me decide how to represent this.
-
-The single value we can already get from `scores.correlation.per.text`
-(yes, I'm using dots, I know it's not approved of). We can apply
-`mean()` to each one, which would be best if they're normally
-distributed. Let's test that first.
-
-```{r}
-
-print(
-  map_dbl(scores.correlation.per.text, ~ wilcox.test(.x)$p.value)
-)
-
-hist(scores.correlation.per.text$brutus_1)
-```
-
-None of them are normally distributed; the histogram above shows they
-are close, but have a tail on one side or the other. What do box and
-whisker plots show?
-
-```{r}
-
-longest <- map_int(scores.correlation.per.text, ~ length(.x)) %>% max()
-
-even_out <- function(.x) {
-  if(length(.x) < longest) {
-    c(.x, rep(NA, longest - length(.x)))
-  } else .x
-}
-
-scores.correlation.per.text %<>% map(even_out) 
-  
-diss_scores_df <- do.call(data.frame, scores.correlation.per.text)
-
-diss_scores_pivoted <- diss_scores_df %>% 
-  pivot_longer(cols = everything(), names_to = "title", values_to = "dissimilarities", values_drop_na = TRUE) %>%
-  reorder_works() %>%
-  mutate(title = factor(lookup_table[title], levels=unique(lookup_table[title])))
-  
-
-ggplot(diss_scores_pivoted, aes(title, dissimilarities)) + geom_boxplot() + theme(axis.text.x = element_text(angle = 90, hjust = 1.0)) + labs(title = "Boxplot of dissimilarities within each text", subtitle = "Higher distribution suggests more internal variability")
-ggsave("Images/boxplot_internal_dissimilarity.png", dpi = "print")
-```
-
-```{r}
-# How significant is what we observe in the above graph, that Caesar and Sallust tend to have a lower ? We can also use a one tailed test. Our hypothesis is that the first set, the works of Cicero, have a higher distribution of dissimilarity scores than Caesar and Sallust. The null hypothesis we must reject to prove this is that the Cicero's scores are lower. 
-history_corr <- na.omit(unlist(scores.correlation.per.text[
-      names(scores.correlation.per.text) %in% c(
-        caesar_works_v, 
-        "catilinae_sallusti", 
-        "iugurthine_1"
-        )
-      ]))
-cicero_corr <- na.omit(unlist(scores.correlation.per.text[
-      names(scores.correlation.per.text) %notin% c(
-        caesar_works_v, 
-        "catilinae_sallusti", 
-        "iugurthine_1"
-        )
-      ]))
-
-ks.test(
-  # Cicero
-  jitter(cicero_corr),
-  # Caesar and Sallust
-  jitter(history_corr),
-  alternative = "greater"
-)
-
-distr_df <- tibble(
-  history = history_corr,
-)
-distr_df_c <- tibble(
-  cicero = cicero_corr
-)
-ggplot(distr_df, aes(history)) + stat_ecdf(geom = "step") + stat_ecdf(data = distr_df_c, aes(cicero, color = "red"))
-# We cannot reject the null hypothesis
-```
-
-It looks like the variation within a single work provides some extra
-information: although there is a lot more variety in the dissimilarity
-scores between books of the *Corpus Caesarianum*, as shown previously in
-[Dissimilarity Verification](#dissimilarity-verification), the actual
-variation within a single book is higher in Cicero. This can certainly
-be explained on generic grounds: for example, Brutus has various
-snippets of dialogue more or less expository in nature, which would
-register fairly strongly here. The same could probably be said of a
-speech as well.
-
-Let's get a variability score for each one (remember to ignore the
-NAs!):
-
-```{r}
-dissimilarity_median <- map(scores.correlation.per.text, ~ median(.x, na.rm = TRUE))
-
-print(sort(unlist(dissimilarity_median)))
-```
-
-With the exception of *BG* 3 and *BC* 1, this list cleanly separates
-Cicero from the two historians. On the face of it, this might seem to go
-against our argument. If the individual books of Caesar are more
-internally consistent (still need to get significance tests in! but I
-suspect they will be significant given the sample size), then that would
-suggest, in a vacuum at least, that Caesar's is a unified, highly worked
-over corpus. However, there are two elements of the context to keep in
-mind. First, if the whole of the Caesarian corpus is highly internally
-consistent, that would again suggest later reworking, as we know for a
-fact (at least, as close to fact as can be ascertained) that Caesar did
-not finish them. The second, and most important element, that really
-overrides the previous two, is that the consistency *between* books is
-simply not there. I think worthy of note here is that, despite the fact
-that history is clearly shown as a less "varied" genre than the works of
-Cicero, the cohesion between texts is still very high in Cicero while it
-is not in Caesar. This seems to even more strongly support divided
-publication, in my view.
-
-We should use a non-parametric test to determine the significance, but
-the question is what to compare against. We are arguing for a greater
-internal consistency in Cicero, but we want to know whether the internal
-consistency is unusual **for that genre**. So, we want to know how many
-texts in the Cicero corpus have a distribution significantly different
-from the Cicero corpus at large, and we want to know how many texts in
-the Caesar corpus have a distribution significantly different from the
-history corpus at large.
-
-```{r}
-
-# A function would be desirable, you give the full set, and the name of the column you want to single out. 
-# I would review Gries first, to make sure you use the right test; the K-S test might work.
-
-# corpus_segment needs to be a section of scores.correlation.per.text
-ks_test_map <- function(corpus_segment, alternative = "two.sided") {
-  # corpus_segment is either Cicero texts, or "Caesar"/Sallust
-  set.seed(sum(utf8ToInt("caesarisfun")))
-  
-  # na.omit because before this I added NAs to make each vector in the list the same length for easy conversion to a data frame
-  # jittering is very small to keep roughly the same ranks; as of the .RData saved before 9/26/2026, the smallest differesnce between two values in the `scores.correlation.per.test variable is 1.200001e-08, so 0.00000001200001; the default behavior of jitter uses a factor of less than this value
-  map(corpus_segment, ~ ks.test(
-    jitter(na.omit(.x)), 
-    jitter(na.omit(unlist(corpus_segment))),
-    alternative = alternative
-    )$p.value
-    )
-}
-
-# I keep the alternative at the default "two.sided"
-
-
-# p_values_ks <- c(
-#   ks_test_map(scores.correlation.per.text[caesar_works_v]),
-#   ks_test_map(
-#     scores.correlation.per.text[
-#       names(scores.correlation.per.text) %notin% c(
-#         caesar_works_v, 
-#         "catilinae_sallusti", 
-#         "iugurthine_1"
-#         )
-#       ]
-#     )
-# )
-
-
-
-p_values_ks <- c(
-  ks_test_map(scores.correlation.per.text[caesar_works_v[c(1:7,9:10)]]),
-  ks_test_map(
-    scores.correlation.per.text[
-      names(scores.correlation.per.text) %notin% c(
-        caesar_works_v,
-        "catilinae_sallusti",
-        "iugurthine_1"
-        )
-      ]
-    )
-)
-# Create a list of colors, so we can color-code based on p-value
-# Significant = "red" (i.e. reject hypothesis that they're the same distribution of similarity scores)
-# Not significant = "green" (i.e., can't be certain they are from different distributions)
-color_convert <- function(x) {
-  n <- length(x)
-  significance_threshold <- 0.05 / n
-  
-  map_chr(x, ~ if (.x < significance_threshold) "red" else "green")
-}
-
-colors_ks_test <- color_convert(p_values_ks)
-
-```
-
-Another crucial question is whether the mean dissimilarity *between* texts of the *Corpus Caesarianum* is significantly different from that of Cicero. What if we focus only on the most relevant texts? So:
-
-```{r}
-subset_genuine_caesar <- c("civil_3", "gallic_1", "gallic_2", 
-             "gallic_3", "gallic_4", "gallic_8", "civil_1", "civil_2", "gallic_5", "gallic_6",
-           "gallic_7")
-
-g_subset_gc <- gorman.vars %>% filter(title %in% subset_genuine_caesar)
-g_subset_cicero <- gorman.vars %>% filter(title %in% cicero_all)
-
-caes_dist <- get_dist(g_subset_gc %>% select(where(is.numeric)), method = params$dist_method)
-cic_dist <- get_dist(g_subset_cicero %>% select(where(is.numeric)), method = params$dist_method)
-
-caes_distribution <- as.vector(caes_dist)
-cic_distribution <- as.vector(cic_dist)
-
-ks.test(cic_distribution, caes_distribution, alternative = "greater")
-
-```
-A one-tailed Kolmogorov-Smirnov test of independence rejects the null hypothesis with a p-value < 0.05, suggesting that the distribution of dissimilarities between books in the *Corpus Caesarianum* is indeed above Cicero, meaning they actually skew small. However, I am more interested in the different variance; the Levene test is an option here.
-
-```{r}
-library(car)
-
-# The leveneTest() function expects a data frame, so we'll give it
-
-distributions <- bind_rows(
-  tibble(values = caes_distribution, name = "caesar"),
-  tibble(values = cic_distribution, name = "cicero")
-)
-distributions %<>% mutate(name = as.factor(name))
-
-with(distributions, leveneTest(values, name))
-```
-
-
-We can use the `gt` package perhaps to visualize this. A long table with
-a name on one side, and a median dissimilarity value on the other, and
-cells color-coded.
-
-The interpretation is as follows: if a cell is green, it means that text
-is NOT significantly different in its distribution from other texts in
-the same corpus (i.e. in the Corpus Caesarianum or Cicero). Red means it
-is; this says nothing about authorship.
-
-```{r, gt_dissimilarity_values}
-
-dissimilarity_median <- dissimilarity_median[names(p_values_ks)]
-
-diss_score_gt_tib <- tibble(
-  title = names(dissimilarity_median),
-  dissimilarity = unlist(dissimilarity_median)
-)
-
-diss_score_gt_tib %<>%
+# Make sure to use fmt_markdown()!!!!!
+tb_desc <- tibble(
+  labels = c("All authors at random", "*BG*/*BC*", "Cicero", "Books at random", "Caesar by book", "Cicero by book"),
+  mean = c(
+    mean(random), 
+    mean(caes_d),
+    mean(cic_d),
+    mean(book_rand),
+    mean(book_caes),
+    mean(book_cic)),
+  median = c(
+    median(random), 
+    median(caes_d),
+    median(cic_d),
+    median(book_rand),
+    median(book_caes),
+    median(book_cic))
+) %>%
   mutate(
-    title = lookup_table[title])
-    #corpus = corpus_title[title])
+    median_lower_confint = median - iqrs,
+    median_upper_confint = median + iqrs)
 
-color_fn <- function(x) colors_ks_test[1:9]
+tb_dists <- tibble(
+  name = c(
+           rep("random", length(scores.correlation.random)),
+           rep("caesar", length(scores.correlation.per.author$caesar)),
+           rep("cicero", length(scores.correlation.per.author$cicero)),
+           rep("all books at random", length(book_rand)),
+           rep("caesar by book", length(book_caes)),
+           rep("cicero by book", length(book_cic))),
+  dissimilarities = c(
+    scores.correlation.random,
+    scores.correlation.per.author$caesar,
+    scores.correlation.per.author$cicero,
+    book_rand,
+    book_caes,
+    book_cic)
+)
 
-diss_score_gt <- diss_score_gt_tib[diss_score_gt_tib$title %in% 
-                                     c(
-                                        imap_chr(
-                                          rep("BG", 7), 
-                                          \(x, y) paste(x, y, collapse = "")
-                                        ),
-                                        "BC 1",
-                                        "BC 2"
-                                      ),] |>
-  gt() |>
-  data_color(columns = dissimilarity, direction = "column", fn = color_fn) |>
-  cols_label(
-    title = "Work/Book Number",
-    dissimilarity = "Dissimilarity Score"
-  ) |>
-  tab_header(
-    title = "Median dissimilarity score within each text",
-    subtitle = "Red cells have a significantly different distribution from the others (conservative Kolmogorov-Smirnov test with Bonferroni correction applied)"
+tb_desc %>%
+  gt(
+    rowname_col = "labels"
+  ) %>%
+  fmt_number(c(mean, median), decimals = 3) %>%
+  fmt_number(c(median_lower_confint, median_upper_confint), decimals = 4) %>%
+  gt::cols_label(
+    median_lower_confint = "Median Lower Confidence Interval (95%)",
+    median_upper_confint = "Median Upper Confidence Interval (95%)"
   )
   
 
-if ("webshot2" %notin% .packages(all.available = TRUE)) install.packages("webshot2")
-gtsave(diss_score_gt, "./Images/overview_table_caesar.png")
-diss_score_gt
-
-# Now Cicero
-color_fn <- function(x) colors_ks_test[10:length(colors_ks_test)]
-
-diss_score_gt <- diss_score_gt_tib[corpus_title[diss_score_gt_tib$title] == "Cicero" ,] |>
-  gt() |>
-  data_color(columns = dissimilarity, direction = "column", fn = color_fn) |>
-  cols_label(
-    title = "Work/Book Number",
-    dissimilarity = "Dissimilarity Score"
-  ) |>
-  tab_header(
-    title = "Median dissimilarity score within each text",
-    subtitle = "Red cells have a significantly different distribution from the others (conservative Kolmogorov-Smirnov test with Bonferroni correction applied)"
-  )
-  
-
-if ("webshot2" %notin% .packages(all.available = TRUE)) install.packages("webshot2")
-gtsave(diss_score_gt, "./Images/overview_table_ciceror.png")
-diss_score_gt
+# Notches are quite narrow!
+ggplot(tb_dists, aes(name, dissimilarities)) + geom_boxplot(notch = TRUE)
 ```
+
+Some things worth noting about the table above:
+* The mean is skewed much higher in Caesar, as visible in the boxplots, showing how much more variation there is and the tendency to greater dissimilarities than within works of Cicero. You can see how top-heavy it is in the notched boxplot
+* The median being higher in *BG*/*BC* is statistically significant, as the notches and the table shows.
+* The only other thing we should do here is the KS test on Caesar vs. Cicero by book, which we do have in the notebook down below
+
+To this last point, let's look at the ecdf plot:
+
+```{r}
+ggplot(tibble(caesar = book_caes), aes(caesar, color = "BG/BC")) + stat_ecdf(geom = "step") + stat_ecdf(data = tibble(cicero = book_cic), mapping = aes(cicero, colour = "Cicero")) 
+```
+Look at that distance! KS test gets:
+
+```{r}
+iterations <- 10000
+pvalues <- double(iterations)
+D <- double(iterations)
+set.seed(utf8ToInt("caesaristhebest"))
+
+for (i in seq_along(pvalues)) {
+  ks_result <- ks.test(jitter(book_caes), jitter(book_cic), alternative = "less")
+  pvalues[i] <- ks_result$p.value
+  D[i] <- ks_result$statistic
+}
+
+mean(pvalues)
+
+```
+
+We can reject the null hypothesis that the *BG*/*BC* distribution is not less than Cicero's distribution, with a p value of less than 0.05. The mean test statistic, $D^+$, is 0.35, meaning that this is the largest difference between the distributions. So, at a certain dissimilarity score, 35% more of Cicero's dissimilarities fell below that score than *BG*/*BC*'s.
+
 
 ## Treemap Diagram for Showing Sections
 

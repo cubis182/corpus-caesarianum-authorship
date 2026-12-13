@@ -456,7 +456,7 @@ get_number_rows_with_feature_types <- function(combination, source_data) {
   source_data <- source_data[, colnames(source_data) %notin% c("title", "author", "path", "book", "section")]
 
   combination <- combination[complete.cases(combination)]
-
+  
   indices <- which(source_data %in% combination)
 
   rows <- index_to_row(indices, source_data)
@@ -1130,12 +1130,34 @@ retrieve_combination_similarity <- function(combo, section_vectors, type) {
   }
 }
 
-within.book.similarity <- function(section_vectors, rows = 10000, type_of_similarity = "spearman") {
-  # Ensure that sample doesn't try to sample more cases than there are rows
-  number_of_rows <- nrow(section_vectors)
-  if (rows > number_of_rows) rows <- number_of_rows
-
-  sub_section_vectors <- section_vectors[sample(1:number_of_rows, rows), ]
+#' Get pairwise dissimilarities between observations (rows)
+#' 
+#' Usually meant to be used in `tapply()` with an INDEX, 
+#' this function retrieves a list of unique dissimilarities
+#' between all unique pairs of observation in the given
+#' data set.
+#'
+#' @param section_vectors A data frame with rows as observations and columns as
+#'   variables. Usually the result of get_vars_gorman() %>% transpose_all_vars(),
+#'   but not necessarily.
+#' @param rows A subset of rows to sample. Defaults to zero currently, which 
+#'   means the entirety of `section_vectors` is used.
+#' @param type A length-one character vector to be passed as the 
+#'   method to `cor()`
+#'
+#' @returns A double numeric vector containing dissimilarity scores 
+#'   (i.e. abridged `1 - cor(t(section_vectors), t(section_vectors), method = type)`).
+#' @export
+#'
+#' @examples
+within.book.similarity <- function(section_vectors, rows = 0, type = "spearman") {
+  
+  if (rows > 0) {
+    # Ensure that sample doesn't try to sample more cases than there are rows
+    number_of_rows <- nrow(section_vectors)
+    if (rows > number_of_rows) rows <- number_of_rows  
+    sub_section_vectors <- section_vectors[sample(1:number_of_rows, rows), ]
+  } else sub_section_vectors <- section_vectors
   
   titles <- sub_section_vectors$title
   sub_section_vectors %<>%
@@ -1149,8 +1171,8 @@ within.book.similarity <- function(section_vectors, rows = 10000, type_of_simila
 
   #pb <- progress_bar$new(total = ncol(combos), format = "[:bar] :percent (:current/:total ticks)")
   
-  #similarities <- apply(X = combos, MARGIN = 2, FUN = retrieve_combination_similarity, section_vectors = sub_section_vectors, type = type_of_similarity)
-  similarities <- cor(sub_section_vectors, sub_section_vectors, method = type_of_similarity)
+  #similarities <- apply(X = combos, MARGIN = 2, FUN = retrieve_combination_similarity, section_vectors = sub_section_vectors, type = type)
+  similarities <- cor(sub_section_vectors, sub_section_vectors, method = type)
   # for debugging
   # saved_similarities[[unique(section_vectors$author)]] <<- similarities
   similarities <- 1 - unique(as.numeric(similarities))
