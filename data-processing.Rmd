@@ -2093,12 +2093,17 @@ tb_desc <- tibble(
 
 tb_dists <- tibble(
   name = c(
-           rep("random", length(scores.correlation.random)),
-           rep("caesar", length(scores.correlation.per.author$caesar)),
-           rep("cicero", length(scores.correlation.per.author$cicero)),
-           rep("all books at random", length(book_rand)),
-           rep("caesar by book", length(book_caes)),
-           rep("cicero by book", length(book_cic))),
+           rep(wrap("Random 100-word sections", 10, TRUE), length(scores.correlation.random)),
+           rep(
+             wrap("100-word sections in *BG*/*BC*", 10, TRUE),
+             length(scores.correlation.per.author$caesar)),
+           rep(
+             wrap("100-word sections in Cicero", 10, TRUE),
+             length(scores.correlation.per.author$cicero)),
+           rep(
+             wrap("Books compared across authors", 10, TRUE), length(book_rand)),
+           rep(wrap("Books of *BG*/*BC*", 10, TRUE), length(book_caes)),
+           rep(wrap("Books of Cicero (whole works for single-book works)", 10, TRUE), length(book_cic))),
   dissimilarities = c(
     scores.correlation.random,
     scores.correlation.per.author$caesar,
@@ -2106,7 +2111,8 @@ tb_dists <- tibble(
     book_rand,
     book_caes,
     book_cic)
-)
+) %>%
+  mutate(name = factor(name, levels = unique(name)))
 
 tb_desc %>%
   gt(
@@ -2121,7 +2127,12 @@ tb_desc %>%
   
 
 # Notches are quite narrow!
-ggplot(tb_dists, aes(name, dissimilarities)) + geom_boxplot(notch = TRUE)
+ggplot(tb_dists, aes(name, dissimilarities)) + 
+  geom_boxplot(notch = TRUE) + 
+  labs(title = "Dissimilarity scores *within* sections of the corpus", x = "", y = "Dissimilarity score") + 
+  theme(plot.title = element_markdown(), axis.text.x.bottom = element_markdown())
+
+ggsave("Images/dissimilarity-boxplot.png", dpi = "print")
 ```
 
 Some things worth noting about the table above:
