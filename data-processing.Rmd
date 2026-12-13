@@ -1753,7 +1753,7 @@ titles <- unique(sectioned.gorman.vars$path)
 #Get the spearman correlation coefficients, add them to a list, with the label being the title
 
 
-scores.correlation.per.text <- tapply(sectioned.gorman.vars, INDEX = sectioned.gorman.vars$path, FUN = within.book.similarity, rows = 40, type_of_similarity = params$dist_method)
+scores.correlation.per.text <- tapply(sectioned.gorman.vars, INDEX = sectioned.gorman.vars$path, FUN = within.book.similarity, type_of_similarity = params$dist_method)
 
 names(scores.correlation.per.text) <- titles
 
@@ -1904,7 +1904,7 @@ Our first goal is to figure out also how much variability there is within each a
 Here is the original code for getting dissimilarities within books:
 
 ```{r, eval=FALSE}
-scores.correlation.per.text <- tapply(sectioned.gorman.vars, INDEX = sectioned.gorman.vars$path, FUN = within.book.similarity, rows = 40, type_of_similarity = "spearman")
+scores.correlation.per.text <- tapply(sectioned.gorman.vars, INDEX = sectioned.gorman.vars$path, FUN = within.book.similarity, type_of_similarity = "spearman")
 ```
 
 It should just work if we pass a different INDEX (I should have named the function differently, because it actually is quite flexible). Here's the current source code:
@@ -1944,7 +1944,7 @@ core_caesar_with_comparisons <- sectioned.gorman.vars %>%
   filter(str_starts(title, "gallic|civil") | author_name_lookup[path] %in% c("cicero", "sallust"))
 
 # picked 300 rows, which results in 44,850 pairs
-scores.correlation.per.author <- tapply(sectioned.gorman.vars, INDEX = author_name_lookup[sectioned.gorman.vars$path], FUN = within.book.similarity, rows = 300, type_of_similarity = params$dist_method)
+scores.correlation.per.author <- tapply(sectioned.gorman.vars, INDEX = author_name_lookup[sectioned.gorman.vars$path], FUN = within.book.similarity, type_of_similarity = params$dist_method)
 ```
 
 Let's get this ready for a faceted plot:
@@ -1961,10 +1961,6 @@ df_author_variability <- tibble(
 ggplot(df_author_variability, aes(dissimilarities)) + geom_histogram(binwidth = 0.01) + facet_wrap(facets = vars(author))
 ggplot(df_author_variability, aes(dissimilarities)) + stat_ecdf(geom = "step") + facet_wrap(facets = vars(author))
 ```
-
-Are the differences in variances significant?
-
-
 
 What if we divide into even sections?
 

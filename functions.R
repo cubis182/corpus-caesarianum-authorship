@@ -1089,6 +1089,7 @@ if (!"pspearman" %in% .packages()) library(pspearman)
 if (!"Kendall" %in% .packages()) library(Kendall)
 if (!"lsa" %in% .packages()) library(lsa)
 
+# NOW A DEPRECATED FUNCTION
 retrieve_combination_similarity <- function(combo, section_vectors, type) {
   
   tryCatch(
@@ -1111,16 +1112,17 @@ retrieve_combination_similarity <- function(combo, section_vectors, type) {
   # browser()
   # If using Spearman, use approximation AS89 when the number of variables is under 1,290
   if (type == "spearman") {
-    amount_jitter <- 0.001
-    vec_a %<>% jitter(amount = amount_jitter)
-    vec_b %<>% jitter(amount = amount_jitter)
+    # amount_jitter <- 0.001
+    # vec_a %<>% jitter(amount = amount_jitter)
+    # vec_b %<>% jitter(amount = amount_jitter)
 
     # rho_estimate <- spearman.test(vec_a, vec_b, alternative = "two.sided", approximation = "AS89")$estimate
     # NOTE: updating to use the `cor()` function, since this is what `get_dist()` uses, which is what we're comparing with
     rho_estimate <- cor(vec_a, vec_b, method = type)
-
+    rho_estimate <- 1 - rho_estimate
+    
     # Note: we'll be comparing this with dissimilarity scores, which are actually the absolute value of (rho - 1)
-    return((1 - rho_estimate))
+    return(rho_estimate)
   } else if (type == "cosine") {
     return(cosine(vec_a, vec_b))
   } else if (type == "euclidean") {
@@ -1128,7 +1130,7 @@ retrieve_combination_similarity <- function(combo, section_vectors, type) {
   }
 }
 
-within.book.similarity <- function(section_vectors, rows, type_of_similarity = "spearman") {
+within.book.similarity <- function(section_vectors, rows = 10000, type_of_similarity = "spearman") {
   # Ensure that sample doesn't try to sample more cases than there are rows
   number_of_rows <- nrow(section_vectors)
   if (rows > number_of_rows) rows <- number_of_rows
@@ -1148,10 +1150,14 @@ within.book.similarity <- function(section_vectors, rows, type_of_similarity = "
   #pb <- progress_bar$new(total = ncol(combos), format = "[:bar] :percent (:current/:total ticks)")
   
   #similarities <- apply(X = combos, MARGIN = 2, FUN = retrieve_combination_similarity, section_vectors = sub_section_vectors, type = type_of_similarity)
-  similarities <- as.numeric(clear_upper_diag(cor(sub_section_vectors, sub_section_vectors, method = type_of_similarity)))
+  similarities <- cor(sub_section_vectors, sub_section_vectors, method = type_of_similarity)
+  # for debugging
+  # saved_similarities[[unique(section_vectors$author)]] <<- similarities
+  similarities <- 1 - unique(as.numeric(similarities))
   print("Finished one book in within.book.similarity")
   print(proc.time() - t1)
-  return(similarities[similarities < 1.0])
+  
+  return(similarities[map_lgl(similarities, ~ typeof(all.equal(.x, 0)) == "character")])
 }
 
 plot_dist_corpus_project <- function(gorman_dist, data, cell_text_size = 4) {
