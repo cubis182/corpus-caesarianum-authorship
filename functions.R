@@ -1135,22 +1135,24 @@ within.book.similarity <- function(section_vectors, rows, type_of_similarity = "
   if (rows > number_of_rows) rows <- number_of_rows
 
   sub_section_vectors <- section_vectors[sample(1:number_of_rows, rows), ]
+  
+  titles <- sub_section_vectors$title
+  sub_section_vectors %<>%
+    dplyr::select(where(is.numeric)) %>%
+    t()
+  colnames(sub_section_vectors) <- titles
   # browser()
 
   log_info("Starting sub_section_vectors...")
   t1 <- proc.time()
 
-  # Use the columns if this to select
-  # combn(sectioned.gorman.vars |> filter(path == "african ") |> pull(title), 2)
-  combos <- combn(sub_section_vectors$title, 2)
+  #pb <- progress_bar$new(total = ncol(combos), format = "[:bar] :percent (:current/:total ticks)")
   
-  pb <- progress_bar$new(total = ncol(combos), format = "[:bar] :percent (:current/:total ticks)")
-  
-  similarities <- apply(X = combos, MARGIN = 2, FUN = retrieve_combination_similarity, section_vectors = sub_section_vectors, type = type_of_similarity)
-
+  #similarities <- apply(X = combos, MARGIN = 2, FUN = retrieve_combination_similarity, section_vectors = sub_section_vectors, type = type_of_similarity)
+  similarities <- as.numeric(clear_upper_diag(cor(sub_section_vectors, sub_section_vectors, method = type_of_similarity)))
   print("Finished one book in within.book.similarity")
   print(proc.time() - t1)
-  return(similarities)
+  return(similarities[similarities < 1.0])
 }
 
 plot_dist_corpus_project <- function(gorman_dist, data, cell_text_size = 4) {
