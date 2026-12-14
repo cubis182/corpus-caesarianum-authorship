@@ -71,6 +71,7 @@ library(gt)
 library(RColorBrewer)
 library(effectsize)
 library(treemap)
+if ("deh.utilities" %notin% .packages()) pak::pkg_install("cubis182/deh.utilities")
 library(deh.utilities)
 
 conflict_prefer("select", "dplyr", "MASS")
