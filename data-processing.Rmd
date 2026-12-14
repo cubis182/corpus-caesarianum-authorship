@@ -1693,12 +1693,20 @@ gorman.vars$title <- lookup_table[gorman.vars$title]
 gorman.vars %<>% column_to_rownames("title")
 
 rownames(object$caesar_gorman) <- lookup_table[rownames(object$caesar_gorman)]
+```
 
+```{r}
 # hierarchical
 gorman_dist <- get_dist(gorman.vars, method = params$dist_method)
 gorman_cut <- hcut(gorman_dist, hc_func = "agnes", hc_metric = params$dist_method)
 
-fviz_dend(gorman_cut, type = "phylogenic", repel = TRUE, phylo_layout = "layout_with_drl")
+print(phyl_dend <- fviz_dend(gorman_cut, type = "phylogenic", repel = TRUE, phylo_layout = "layout_with_drl") + 
+  # suppress labels for readability
+  scale_x_continuous(labels = NULL) +
+  scale_y_continuous(labels = NULL) +
+  labs(title = "Phylogenic tree comparing Cicero, Sallust, and the *Corpus Caesarianum*", subtitle = wrap("Tree generated using AGNES hierarchical clustering with Spearman's ρ using average linkage", width = 80, is_markdown = TRUE)) +
+  theme(plot.title = element_markdown(), plot.subtitle = element_markdown()))
+ggsave("Images/phylogenic_tree.png", dpi = "print", units = "cm", width = 16, height = 12)
 
 # Try standardizing?
 km_res <- kmeans(gorman.vars, 3, nstart = 50)
