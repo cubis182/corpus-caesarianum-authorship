@@ -2690,8 +2690,13 @@ summary(data)
 
 We first need to divide the author into even sections. This way, there is no question whether the unevenness of the sections affects the results, and the number of sections will actually correspond to the relative size of each work. The use of an F-measure will help in weighting the accuracy so it is not affected by this.
 
-```{r, eval=FALSE}
-test <- spec_sample(data, divide_by_author, subdivide, scramble, division_size = 75)
+```{r}
+test <- spec_sample(
+  data, 
+  divide_by_author, 
+  subdivide, 
+  scramble, 
+  division_size = 400)
 if (any(is.na(test$groups))) abort("Error! NA values found in `test`")
 ```
 
