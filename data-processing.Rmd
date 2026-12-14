@@ -71,6 +71,7 @@ library(gt)
 library(RColorBrewer)
 library(effectsize)
 library(treemap)
+library(deh.utilities)
 
 conflict_prefer("select", "dplyr", "MASS")
 conflicted::conflicts_prefer(combinat::combn, dplyr::select, dplyr::filter)
