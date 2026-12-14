@@ -2703,7 +2703,7 @@ if (any(is.na(test$groups))) abort("Error! NA values found in `test`")
 Looks good! Now, to get the list of features:
 
 ```{r}
-load(paste0("type_value_pairs.RData"))
+load("type_value_pairs.RData")
 ```
 
 Custom lookup table for getting the citations back later:
