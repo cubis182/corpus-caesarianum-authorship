@@ -578,7 +578,7 @@ count_combinations_per_section <- function(combinations, source_data, title_str)
 
   # note: must declare the progress bar in the global environment, since that is where the function used in group map is called?
 
-  msg <- paste(glue::glue("Finished counting combinations for {title_str[[1]]} in "), (proc.time() - t1)[["elapsed"]])
+  msg <- paste(glue::glue("Finished counting combinations for {title_str[[1]]} in "), round((proc.time() - t1)[["elapsed"]], digits = 3))
   gorman_prog$tick(tokens = list(mess = msg))
 
   return_value
