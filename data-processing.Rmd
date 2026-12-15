@@ -71,7 +71,9 @@ library(gt)
 library(RColorBrewer)
 library(effectsize)
 library(treemap)
-if ("deh.utilities" %notin% .packages()) pak::pkg_install("cubis182/deh.utilities")
+if ("deh.utilities" %notin% .packages()) {
+  pak::pkg_install("cubis182/deh.utilities")
+}
 library(deh.utilities)
 
 conflict_prefer("select", "dplyr", "MASS")
@@ -2768,7 +2770,7 @@ train_set <- divided[!divided$test,] %>% select(-test)
 Train the linear model:
 
 ```{r}
-author_model <- LiblineaR(data = train_set %>% select(where(is.numeric)), target = train_set$authors, type = 0, cost = 0.01)
+author_model <- LiblineaR(data = train_set %>% select(where(is.numeric)), target = train_set$authors, type = 7, cost = 0.01)
 ```
 
 
@@ -2837,7 +2839,7 @@ row_slice <- rownames(gorman_mat)[author_name_lookup[rownames(gorman_mat)] == "c
 gorman_mat <- gorman_mat[row_slice,column_slice]
 ```
 
-```{r, get-sorted-score-indices}
+```{r, get-sorted-score-indices, eval=FALSE}
 sorted_i <- sort_scores(clear_upper_diag(gorman_mat))
 
 # only keep the latter half, the most dissimilar
@@ -2859,7 +2861,7 @@ Well, commented this last cell out, since it seems like they are already only un
 
 Remember that column one is rows, column two is columns:
 
-```{r}
+```{r, eval=FALSE}
 # reversing so the most different appear at the top
 lhs <- rev(rownames(gorman_mat)[sorted_i[,1]])
 rhs <- rev(colnames(gorman_mat)[sorted_i[,2]])
