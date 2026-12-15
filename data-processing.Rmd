@@ -2706,7 +2706,7 @@ test <- spec_sample(
   divide_by_author, 
   subdivide, 
   scramble, 
-  division_size = 400)
+  division_size = 500)
 if (any(is.na(test$groups))) abort("Error! NA values found in `test`")
 ```
 
@@ -2805,9 +2805,9 @@ random_train <- accurate_train %>%
 Now, with the data at hand, we can train two models:
 
 ```{r}
-model_accurate <- LiblineaR(data = accurate_train %>% select(where(is.numeric)), target = accurate_train$authors, type = 0, cost = 0.5)
+model_accurate <- LiblineaR(data = accurate_train %>% select(where(is.numeric)), target = accurate_train$authors, type = 7, cost = 0.5)
 
-model_random <- LiblineaR(data = random_train %>% select(where(is.numeric)), target = random_train$authors, type = 0, cost = 0.5)
+model_random <- LiblineaR(data = random_train %>% select(where(is.numeric)), target = random_train$authors, type = 7, cost = 0.5)
 ```
 
 To get the labels and everything else we need: 
@@ -2913,7 +2913,7 @@ cic_train_set <- divided[!divided$test,] %>% select(-test)
 Train the linear model:
 
 ```{r}
-cicero_model <- LiblineaR(data = cic_train_set %>% select(where(is.numeric)), target = cic_train_set$authors, type = 0, cost = 0.5)
+cicero_model <- LiblineaR(data = cic_train_set %>% select(where(is.numeric)), target = cic_train_set$authors, type = 7, cost = 0.5)
 ```
 
 ```{r}
