@@ -1303,7 +1303,7 @@ sort_scores <- function(mat) {
 #'
 #' @examples
 spec_sample <- function(data, ..., division_size = 0, custom, keep_groups = TRUE) {
-  stopifnot("Data must contain numeric variables"=any(apply(data, MARGIN = 2, is.numeric)))
+  stopifnot("Data contains numeric vectors; is this from a postagged-*.csv file?"=all(apply(data, MARGIN = 2, is.numeric)))
   
   # The dots are a list of functions, in order.
   scramble <- function(x) {
