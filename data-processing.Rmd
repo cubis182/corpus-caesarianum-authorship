@@ -2279,6 +2279,34 @@ dev.off()
 #               alpha = 0.9) + scale_fill_discrete(palette = c(pal1[2], pal3[2], pal1[1], pal2[2], pal2[1]))
 ```
 
+```{r, single-color}
+#palette
+# might be best not to use slice_sample, but six colors, a light and dark for each one, showing the subsampling process.
+pal1 <- brewer.pal(n = 3, "Greens")
+pal2 <- brewer.pal(n = 3, "YlOrRd")
+pal3 <- brewer.pal(n = 3, "Purples")
+
+palette_author <- c("cicero" = pal2[2], "caesar" = pal1[2], "sallust" =  pal3[2])
+
+# Need to slice_sample by book number, with n = 300 for each author.
+df_tree <- data %>%
+  mutate(book = vectorized_title_segment(title)) %>%
+  group_by(title, book) %>%
+  summarize(size = n()) %>%
+  ungroup() %>%
+  mutate(
+    color = palette_author[author_name_lookup[vectorized_title_segment(title)]], 
+    book = lookup_table[book]
+    ) %>%
+  arrange(color) %>%
+  mutate(selection = FALSE)
+
+png("Images/by-section-nosample.png")
+tr_map <- treemap(df_tree, index = c("book", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(10,0), title.legend = "Variance", palette = c(pal1[2], pal2[1:2], pal3[1:2]))
+dev.off()
+```
+
+
 ```{r, by-even-segments}
 # divide into groups of 100; this is already in the `divided` variable
 palette_author <- setNames(brewer.pal(n = 3, name = "Set3"), c("caesar", "cicero", "sallust"))
