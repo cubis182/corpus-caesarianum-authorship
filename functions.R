@@ -83,7 +83,7 @@ lookup_table <- setNames(
 
 corpus_title <- setNames(
   c(rep("Corpus Caesarianum", 15), rep("Cicero", 20), rep("Sallust", 2)),
-  c("BAlex. 1-21", "BAlex. 22-78", "BHisp.", "BAfr.", "BC 1", "BC 2", "BC 3", "BG 1", "BG 2", "BG 3", "BG 4", "BG 5", "BG 6", "BG 7", "BG 8", "De Amicitia", "Philippics 1", "Philippics 2", "Philippics 3", "Philippics 4", "Philippics 5", "Philippics 6", "Philippics 7", "Philippics 8", "Philippics 9", "Philippics 10", "Philippics 11", "Philippics 12", "Philippics 13", "Philippics 14", "De Senectute", "pro Rege Deiotaro", "Brutus", "pro Ligario", "pro Marcello", "Catilinae Coniuratio", "Bellum Iugurthinum")
+  c("BAlex. 1-21", "BAlex. 22-78", "BHisp.", "BAfr.", "BC 1", "BC 2", "BC 3", "BG 1", "BG 2", "BG 3", "BG 4", "BG 5", "BG 6", "BG 7", "BG 8", "De Amicitia", "Phil. 1", "Phil. 2", "Phil. 3", "Phil. 4", "Phil. 5", "Phil. 6", "Phil. 7", "Phil. 8", "Phil. 9", "Phil. 10", "Phil. 11", "Phil. 12", "Phil. 13", "Phil. 14", "Sen.", "Deiot.", "Brut.", "Lig.", "Marcell.", "Cat.", "Iug.")
 )
 
 # add a version of `attributes<-` which returns the object too
