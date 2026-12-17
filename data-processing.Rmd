@@ -12,6 +12,7 @@ params:
   use_parent: FALSE
   new_combos: TRUE
   dist_method: "spearman"
+  image_dpi: "print"
 bibliography: rmd-notebook.bib
 ---
 
@@ -1397,7 +1398,7 @@ ggplot_input_df %<>% mutate(title = lookup_table[title])
 ggplot_input_df$title <- factor(ggplot_input_df$title, levels = ggplot_input_df$title[ggplot_input_df$group == "Member cluster" & order(ggplot_input_df$value)])
 
 ggplot(ggplot_input_df, aes(x = title, y = value, fill = group)) + geom_col(position = "stack") + theme_minimal() + theme(axis.text.x = element_text(angle = 45, hjust = 1.0), plot.subtitle = element_text(size = 8)) + labs(title = glue::glue("Visualization of cluster membership with FANNY"), subtitle = glue::glue("Average Cicero text membership: {round(mean(fan_res$membership[1:18,1]), digits = 2) * 100}%. Average Corpus Caesarianum text membership: {round(mean(fan_res$membership[19:33,2]), digits = 2) * 100}%.")) + ylab("Percentage assigned to the work's main cluster") + scale_fill_brewer()
-ggsave("./Images/fanny_cluster_membership.png", dpi="print")
+ggsave("./Images/fanny_cluster_membership.png", dpi=params$image_dpi)
 ```
 
 ```{r, work-in-progress-algorithms, eval=FALSE}
@@ -1618,7 +1619,7 @@ km_result <- kmeans(gorman.vars, centers = 2, nstart = 50)
 
 fviz_cluster(km_result, data = gorman.vars, stand = TRUE, repel = TRUE) + 
   labs(title = "Cluster plot of the *Corpus Caesarianum* and works of Cicero.")
-ggsave("./Images/august-draft/cicero_caesar_split.png", dpi = "print")
+ggsave("./Images/august-draft/cicero_caesar_split.png", dpi = params$image_dpi)
 # Add annotation with Jaccard coefficients from below, showing how strong the clustering is.
 # In the final R notebook, give the 
 
@@ -1678,11 +1679,11 @@ test_km <- kmeans(test_data, 3, nstart = 50)
 
 ggplot(test_data, aes(a, b)) + geom_point() + 
   theme_minimal() + labs(title = "Plot of random noise", x = "Var1", y = "Var2")
-ggsave("./Images/august-draft/random_noise.png", dpi = "print")
+ggsave("./Images/august-draft/random_noise.png", dpi = params$image_dpi)
 
 ggplot(test_data %>% mutate(cluster = as.factor(test_km$cluster)), aes(a, b, shape = cluster, color = cluster)) + geom_point() + 
   theme_minimal() + labs(title = "K-means applied to random dataset", x = "Var1", y = "Var2")
-ggsave("./Images/august-draft/random_noise_clustering.png", dpi = "print")
+ggsave("./Images/august-draft/random_noise_clustering.png", dpi = params$image_dpi)
 
 ```
 
@@ -1708,7 +1709,7 @@ print(phyl_dend <- fviz_dend(gorman_cut, type = "phylogenic", repel = TRUE, phyl
   scale_y_continuous(labels = NULL) +
   labs(title = "Phylogenic tree comparing Cicero, Sallust, and the *Corpus Caesarianum*", subtitle = wrap("Tree generated using AGNES hierarchical clustering with Spearman's ρ using average linkage", width = 80, is_markdown = TRUE)) +
   theme(plot.title = element_markdown(), plot.subtitle = element_markdown()))
-ggsave("Images/phylogenic_tree.png", dpi = "print", units = "cm", width = 16, height = 12)
+ggsave("Images/phylogenic_tree.png", dpi = params$image_dpi, units = "cm", width = 16, height = 12)
 
 # Try standardizing?
 km_res <- kmeans(gorman.vars, 3, nstart = 50)
@@ -1717,11 +1718,11 @@ km_caesar_only <- kmeans(object$caesar_gorman, 2, nstart = 50)
 # attempting to use the more restricted variable set
 fviz_cluster(km_res, gorman.vars, repel = TRUE, stand = FALSE, palette = cbbPalette) + 
   labs(title = "Cluster plot of the *Corpus Caesarianum*, Sallust, and Cicero.") 
-ggsave("./Images/august-draft/cicero_caesar_split.png", dpi = "print")
+ggsave("./Images/august-draft/cicero_caesar_split.png", dpi = params$image_dpi)
 
 fviz_cluster(km_caesar_only, object$caesar_gorman, repel = TRUE, palette = cbbPalette) + 
   labs(title = "Cluster plot of the *Corpus Caesarianum* in two clusters") 
-ggsave("./Images/august-draft/caesar_cluster.png", dpi = "print")
+ggsave("./Images/august-draft/caesar_cluster.png", dpi = params$image_dpi)
 # Add annotation with Jaccard coefficients from below, showing how strong the clustering is.
 # In the final R notebook, give the 
 
@@ -1800,11 +1801,11 @@ hist_lower_threshold <- quantile(unlist(history_corr), probs = 0.05)
 #Using the 5th percentile here. The 95th percentile is beyond any differences between texts, suggesting that difference doesn't guarantee different authorship. However, below about 0.2 is highly suggestive of same authorship, as that's lower than the lower tail (0.05) of the data
 graph <- plot_dist_corpus_project(gorman_dist, gorman.vars) + scale_fill_gradient2(low = dist_palette[1], high = dist_palette[5], midpoint = hist_lower_threshold)
 print(graph)
-ggsave("Images/dissimilarity_matrix_between_books_by_correlation.png", dpi = "print")
+ggsave("Images/dissimilarity_matrix_between_books_by_correlation.png", dpi = params$image_dpi)
 
 graph <- graph + scale_fill_gradient2(low = dist_palette[1], high = dist_palette[5], midpoint = 0.3)
 print(graph)
-ggsave("Images/dissimilarity_matrix_between_books.png", dpi = "print")
+ggsave("Images/dissimilarity_matrix_between_books.png", dpi = params$image_dpi)
 
 #View(as.data.frame(as.matrix(gorman_dist)))
 
@@ -1838,7 +1839,7 @@ graph <- plot_dist_corpus_project(gorman_dist.2, gorman.vars.2, 6) +
   theme(plot.title = element_markdown())
 
 graph + scale_fill_gradient2(low = dist_palette[1], high = dist_palette[5], midpoint = hist_lower_threshold, limits = c(0, 0.8))
-ggsave("Images/dissimilarity_matrix_caesar_only.png", dpi = "print")
+ggsave("Images/dissimilarity_matrix_caesar_only.png", dpi = params$image_dpi)
 
 ```
 
@@ -1854,7 +1855,7 @@ graph <- plot_dist_corpus_project(gorman_dist.2, gorman.vars.2, 6) +
   theme(axis.title = element_markdown())
 
 graph + scale_fill_gradient2(low = dist_palette[1], high = dist_palette[5], midpoint = quantile(unlist(scores.correlation.per.text), probs = 0.05), limits = c(0, 0.8))
-ggsave("Images/dissimilarity_matrix_cicero_only.png", dpi = "print")
+ggsave("Images/dissimilarity_matrix_cicero_only.png", dpi = params$image_dpi)
 
 ```
 
@@ -1872,7 +1873,7 @@ graph <- plot_dist_corpus_project(gorman_dist.2, gorman.vars.2, cell_text_size =
   theme(plot.title = element_markdown())
 
 graph + scale_fill_gradient2(low = dist_palette[1], high = dist_palette[5], midpoint = hist_lower_threshold, limits = c(0, 0.8))
-ggsave("Images/dissimilarity_matrix_between_books_by_correlation-2.png", dpi = "print")
+ggsave("Images/dissimilarity_matrix_between_books_by_correlation-2.png", dpi = params$image_dpi)
 
 ```
 
@@ -2145,7 +2146,7 @@ ggplot(tb_dists, aes(name, dissimilarities)) +
   labs(title = "Dissimilarity scores *within* sections of the corpus", x = "", y = "Dissimilarity score") + 
   theme(plot.title = element_markdown(), axis.text.x.bottom = element_markdown())
 
-ggsave("Images/dissimilarity-boxplot.png", dpi = "print")
+ggsave("Images/dissimilarity-boxplot.png", dpi = params$image_dpi)
 ```
 
 Some things worth noting about the table above:
