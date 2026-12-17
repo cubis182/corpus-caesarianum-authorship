@@ -77,7 +77,7 @@ vectorized_title_segment <- function(character, mode = "book") {
 
 # For converting to readable names in graph labels.
 lookup_table <- setNames(
-  c("BAlex. 1-21", "BAlex. 22-78", "BAfr.", "De Amicitia", "BC 1", "BC 2", "BC 3", "BG 1", "BG 2", "BG 3", "BG 4", "BG 5", "BG 6", "BG 7", "BG 8", "Philippics 1", "Philippics 2", "Philippics 3", "Philippics 4", "Philippics 5", "Philippics 6", "Philippics 7", "Philippics 8", "Philippics 9", "Philippics 10", "Philippics 11", "Philippics 12", "Philippics 13", "Philippics 14", "De Senectute", "BHisp.", "pro Rege Deiotaro", "Brutus", "Catilinae Coniuratio", "Bellum Iugurthinum", "pro Ligario", "pro Marcello"),
+  c("BAlex. 1-21", "BAlex. 22-78", "BAfr.", "Amic.", "BC 1", "BC 2", "BC 3", "BG 1", "BG 2", "BG 3", "BG 4", "BG 5", "BG 6", "BG 7", "BG 8", "Phil. 1", "Phil. 2", "Phil. 3", "Phil. 4", "Phil. 5", "Phil. 6", "Phil. 7", "Phil. 8", "Phil. 9", "Phil. 10", "Phil. 11", "Phil. 12", "Phil. 13", "Phil. 14", "Sen.", "BHisp.", "Deiot.", "Brut.", "Cat.", "Iug.", "Lig.", "Marcell."),
   c("alexandrine_1", "alexandrine_2", "african_1", "amicitia_1", "civil_1", "civil_2", "civil_3", "gallic_1", "gallic_2", "gallic_3", "gallic_4", "gallic_5", "gallic_6", "gallic_7", "gallic_8", "philippics_1", "philippics_2", "philippics_3", "philippics_4", "philippics_5", "philippics_6", "philippics_7", "philippics_8", "philippics_9", "philippics_10", "philippics_11", "philippics_12", "philippics_13", "philippics_14", "senectute_1", "spanish_1", "deiotaro_1", "brutus_1", "catilinae_sallusti", "iugurthine_1", "ligario_1", "marcello_1")
 )
 
