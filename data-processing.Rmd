@@ -2275,7 +2275,7 @@ df_tree <- data %>%
   mutate(selection = FALSE)
 
 png("Images/by-section-nosample.png")
-tr_map <- treemap(df_tree, index = c("book", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(10,0), title.legend = "Variance", palette = c(pal1[2], pal2[1:2], pal3[1:2]))
+tr_map <- treemap(df_tree, index = c("book", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(10,0), title.legend = "Variance", palette = c(pal1[2], pal2[1:2], pal3[1:2]), title = "Relative size (in number of words) of sections from each text in the corpus")
 dev.off()
 ```
 
