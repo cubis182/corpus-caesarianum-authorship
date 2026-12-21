@@ -32,9 +32,6 @@ Variable Counts header on and off.
 
 ```{r include=TRUE}
 knitr::opts_chunk$set(results = "hold")
-#knitr::opts_knit$set(root.dir = '~/PycharmProjects/corpus-caesarianum-authorship')
-#knitr::opts_knit$set(root.dir = '~/GitHub/corpus-caesarianum-authorship')
-#knitr::opts_knit$set(root.dir = '/Users/matthewdehass/Documents/GitHub/corpus-caesarianum-authorship')
 ```
 
 # Data Preparation
