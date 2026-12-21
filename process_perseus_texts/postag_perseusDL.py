@@ -1084,7 +1084,7 @@ if __name__ == "__main__":
 
     csv_postag(
         path_origin="caesar_text_perseus_tokenized.csv",
-        path_destination="../postagged/postagged-texts.csv",
+        path_destination="../postagged/postagged-caesar.csv",
         processor_variants="latincy"
     )
 

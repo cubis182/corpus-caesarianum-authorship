@@ -1281,7 +1281,7 @@ sort_scores <- function(mat) {
 #' @export
 #' 
 #' @details
-#' The `data` argument should be the data frame, data table, or tibble retrieved from the .csv at postagged/postagged-texts.csv in the cubis182/corpus-caesarianum-authorship GitHub repo.
+#' The `data` argument should be the data frame, data table, or tibble retrieved from the .csv at postagged/postagged-caesar.csv in the cubis182/corpus-caesarianum-authorship GitHub repo.
 #' It can also be in the same format, where the first five columns are:
 #'   * `title`: A character vector of format {title}-{book}-{section}
 #'   * `author`: A character vector of author names (not always accurate)

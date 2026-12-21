@@ -53,7 +53,7 @@ corpus_caesarianum_pathprefix <- "./" # "../corpus-caesarianum-authorship/"
 
 # The strings in this look table need to match the names of the two variables defined at the top of the load-data chunk
 path_lookup <- c(
-  `/home/mdehass/PycharmProjects/corpus-caesarianum-authorship/postagged/postagged-texts.csv`="caesar",
+  `/home/mdehass/PycharmProjects/corpus-caesarianum-authorship/postagged/postagged-caesar.csv`="caesar",
   `/home/mdehass/PycharmProjects/corpus-caesarianum-authorship/postagged/postagged-cicero.csv`="cicero",
   `/home/mdehass/PycharmProjects/corpus-caesarianum-authorship/postagged/postagged-sallust.csv`="sallust")
 
@@ -65,7 +65,7 @@ corpus_lookup <- list(
 )
 
 caesar <- read_csv(
-  glue("{corpus_caesarianum_pathprefix}postagged/postagged-texts.csv")
+  glue("{corpus_caesarianum_pathprefix}postagged/postagged-caesar.csv")
   )
 
 cicero <- read_csv(

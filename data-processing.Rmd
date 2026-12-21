@@ -88,7 +88,7 @@ source("functions.R")
 
 ```{r Get postagged_only.csv. Big data!}
 
-data <- fread("./postagged/postagged-texts.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
+data <- fread("./postagged/postagged-caesar.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
 
 data <- bind_rows(
   data,
@@ -1976,7 +1976,7 @@ ggplot(df_author_variability, aes(dissimilarities)) + stat_ecdf(geom = "step") +
 What if we divide into even sections?
 
 ```{r}
-data <- fread("./postagged/postagged-texts.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
+data <- fread("./postagged/postagged-caesar.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
 data <- bind_rows(
   data,
   fread("./postagged/postagged-cicero.csv", na.strings = "", col.names = colnames(data), stringsAsFactors = TRUE)[-1,],
@@ -2680,7 +2680,7 @@ source("functions.R")
 library(LiblineaR)
 library(deh.utilities)
 
-data <- fread("./postagged/postagged-texts.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
+data <- fread("./postagged/postagged-caesar.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
 
 data <- bind_rows(
   data,

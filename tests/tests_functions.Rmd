@@ -135,7 +135,7 @@ source("../functions.R")
 # NOTE: REQUIRES HAVING RUN {get-combinations-of-features} CELL IN DATA-PROCESSING.RMD
 load("../type_value_pairs.RData")
 
-test_data <- fread("../postagged/postagged-texts.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
+test_data <- fread("../postagged/postagged-caesar.csv", na.strings = "", header = TRUE, stringsAsFactors = TRUE)
 
 # only care about speed; let's focus on testing Caesar alone for simplicity
 
