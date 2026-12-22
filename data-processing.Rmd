@@ -125,8 +125,8 @@ accomplished in the following section.
 
 ```{r, get-combinations-of-features, include=FALSE}
 
+combos_filename <- "type_value_pairs.RData"
 if (!exists("type_value_pairs")){
-  combos_filename <- "type_value_pairs.RData"
   if (!params$new_combos && file.exists(combos_filename)) combinations <- load(combos_filename) else {
     set.seed(utf8ToInt("caesarsux (Cicero wrote this)"))
     type_value_pairs <- gorman_combinations(data, combos_filename)
@@ -622,7 +622,7 @@ test$title <- NULL
 test <- test[,1:50]
 test$resp <- resp
 
-m.01 <- multinom(test$resp ~ ., data = test, model = TRUE)s
+m.01 <- multinom(test$resp ~ ., data = test, model = TRUE)
 
 ```
 
@@ -1338,7 +1338,7 @@ different ways, but usually stay together?
 
 ```
 
-```{r, fanny}
+```{r, fanny, eval=FALSE}
 
 # FANNY is available from the cluster package.
 # CONSIDER USING FCLUST INSTEAD, WHICH PROVIDES PLOTTING FUNCTIONALITY?
@@ -1370,7 +1370,7 @@ fanny_results <- map(metrics, run_fanny) %>%
   # Fanny did not converge in the max number of iterations on 16 of the 66 items in the 'metrics' list the first time this was run. Will add a calling handler to print more information in the warning than default, so the datasets and distance metrics responsible are clear.
 ```
 
-```{r, fanny-one-attempt}
+```{r, fanny-one-attempt, eval=FALSE}
 
 fan_res <- fanny((metrics |> keep(~ attributes(.x)$metric == "pearson" && attributes(.x)$dataset == 3))[[1]], 2)
 
@@ -1807,6 +1807,7 @@ ggsave("Images/dissimilarity_matrix_between_books.png", dpi = params$image_dpi)
 #View(as.data.frame(as.matrix(gorman_dist)))
 
 ```
+
 What percentage of Caesar falls below the threshold vs. Cicero?
 
 ```{r}
@@ -1822,7 +1823,6 @@ local({
 })
 
 ```
-
 
 Dissimilarity matrix with just Corpus Caesarianum
 
@@ -1910,7 +1910,15 @@ df %<>% pivot_wider(names_from = col2, values_from = pvalue)
 
 # Investigating Dissimilarities
 
-Our first goal is to figure out also how much variability there is within each author. Ultimately, visualizing the differences between genres by looking at the differences within books, as I originally did in the next section, seems not quite right. The measurements should be taken both within and *across* books, as long as the comparisons are only between sections by the same author. I could also do it by groups of words (say, groups of 100 words instead of sections), but I want to try this first by changing only one parameter; then we can try again with even section sizes and see how it goes.
+Our first goal is to figure out also how much variability there is
+within each author. Ultimately, visualizing the differences between
+genres by looking at the differences within books, as I originally did
+in the next section, seems not quite right. The measurements should be
+taken both within and *across* books, as long as the comparisons are
+only between sections by the same author. I could also do it by groups
+of words (say, groups of 100 words instead of sections), but I want to
+try this first by changing only one parameter; then we can try again
+with even section sizes and see how it goes.
 
 Here is the original code for getting dissimilarities within books:
 
@@ -1918,7 +1926,9 @@ Here is the original code for getting dissimilarities within books:
 scores.correlation.per.text <- tapply(sectioned.gorman.vars, INDEX = sectioned.gorman.vars$path, FUN = within.book.similarity, type_of_similarity = "spearman")
 ```
 
-It should just work if we pass a different INDEX (I should have named the function differently, because it actually is quite flexible). Here's the current source code:
+It should just work if we pass a different INDEX (I should have named
+the function differently, because it actually is quite flexible). Here's
+the current source code:
 
 ```{r, eval=FALSE}
 function(section_vectors, rows, type_of_similarity = "spearman") {
@@ -1947,7 +1957,8 @@ function(section_vectors, rows, type_of_similarity = "spearman") {
 }
 ```
 
-I added some more comments to clarify the algorithm; let's try it again with authors:
+I added some more comments to clarify the algorithm; let's try it again
+with authors:
 
 ```{r}
 # remove supplementary corpus
@@ -2056,12 +2067,12 @@ gorman.vars <- load_vars(file.vars.gorman, subset = TRUE) %>%
   filter_out(str_starts(title, "alexandrine|spanish|african"))
 scores.correlation.by.book <- tapply(gorman.vars, INDEX = author_name_lookup[gorman.vars$title], FUN = within.book.similarity, type = params$dist_method)
 ```
+
 All books at random:
 
 ```{r}
 scores.correlation.by.book.random <- within.book.similarity(gorman.vars, type = params$dist_method)
 ```
-
 
 ```{r}
 # Descriptive statistics
@@ -2146,16 +2157,21 @@ ggplot(tb_dists, aes(name, dissimilarities)) +
 ggsave("Images/dissimilarity-boxplot.png", dpi = params$image_dpi)
 ```
 
-Some things worth noting about the table above:
-* The mean is skewed much higher in Caesar, as visible in the boxplots, showing how much more variation there is and the tendency to greater dissimilarities than within works of Cicero. You can see how top-heavy it is in the notched boxplot
-* The median being higher in *BG*/*BC* is statistically significant, as the notches and the table shows.
-* The only other thing we should do here is the KS test on Caesar vs. Cicero by book, which we do have in the notebook down below.
+Some things worth noting about the table above: \* The mean is skewed
+much higher in Caesar, as visible in the boxplots, showing how much more
+variation there is and the tendency to greater dissimilarities than
+within works of Cicero. You can see how top-heavy it is in the notched
+boxplot \* The median being higher in *BG*/*BC* is statistically
+significant, as the notches and the table shows. \* The only other thing
+we should do here is the KS test on Caesar vs. Cicero by book, which we
+do have in the notebook down below.
 
 To this last point, let's look at the ecdf plot:
 
 ```{r}
 ggplot(tibble(caesar = book_caes), aes(caesar, color = "BG/BC")) + stat_ecdf(geom = "step") + stat_ecdf(data = tibble(cicero = book_cic), mapping = aes(cicero, colour = "Cicero")) + labs(title = "Book-by-book dissimilarities in Cicero and Caesar")
 ```
+
 Look at that distance! KS test gets:
 
 ```{r}
@@ -2174,8 +2190,12 @@ mean(pvalues)
 
 ```
 
-We can reject the null hypothesis that the *BG*/*BC* distribution is not less than Cicero's distribution, with a p value of less than 0.05. The mean test statistic, $D^+$, is 0.35, meaning that this is the largest difference between the distributions. So, at a certain dissimilarity score, 35% more of Cicero's dissimilarities fell below that score than *BG*/*BC*'s.
-
+We can reject the null hypothesis that the *BG*/*BC* distribution is not
+less than Cicero's distribution, with a p value of less than 0.05. The
+mean test statistic, $D^+$, is 0.35, meaning that this is the largest
+difference between the distributions. So, at a certain dissimilarity
+score, 35% more of Cicero's dissimilarities fell below that score than
+*BG*/*BC*'s.
 
 ## Treemap Diagram for Showing Sections
 
@@ -2189,7 +2209,9 @@ df_tree <- data %>%
   summarize(size = n()) %>%
   treemap(index = c("book", "title"), vSize = "size", fontsize.labels = c(11, 0)) # Added fontsize option to speed up rendering considerably
 ```
-Let's create visualizations for showing the variance in dissimilarity, then:
+
+Let's create visualizations for showing the variance in dissimilarity,
+then:
 
 ```{r, author-by-author}
 # Each whole book is the same color, with Cicero, Caesar, and Sallust different colors.
@@ -2209,7 +2231,6 @@ df_tree <- data %>%
 
 # Add legend with some info here; this is supposed to clarify our KS results on the dissimilarity diagram
 ```
-
 
 ```{r, section-by-section}
 #palette
@@ -2279,7 +2300,6 @@ tr_map <- treemap(df_tree, index = c("book", "title"), vSize = "size", vColor = 
 dev.off()
 ```
 
-
 ```{r, by-even-segments}
 # divide into groups of 100; this is already in the `divided` variable
 palette_author <- setNames(brewer.pal(n = 3, name = "Set3"), c("caesar", "cicero", "sallust"))
@@ -2302,10 +2322,10 @@ treemap(df_tree, index = c("author", "book", "groups"), vSize = "size", vColor =
 
 ```
 
-
 ### Treemap Optimization
 
-Okay, I need to go on a tangent to figure out why the `treemap()` function is so slow.
+Okay, I need to go on a tangent to figure out why the `treemap()`
+function is so slow.
 
 ```{r, eval=FALSE}
 # Trace right before the most expensive function to figure out what the `datlist` variable is
@@ -2326,9 +2346,14 @@ trace(treemap:::createRec, browser, at = 6)
 treemap(df_tree, index = c("book", "title"), vSize = "size", vColor = "color", type = "color")
 untrace(treemap:::createRec)
 ```
-It appears that, if a value above zero is passed to fontsize.labels for each aggregation level, then is uses an expensive `mapply()` operation in `str2rect()`, called in `createRec()`, called in `tmDrawRect()`, a helper function to treemap.
 
-If I pass zero for the second aggregation level, then in theory it should be faster. Let's try it.
+It appears that, if a value above zero is passed to fontsize.labels for
+each aggregation level, then is uses an expensive `mapply()` operation
+in `str2rect()`, called in `createRec()`, called in `tmDrawRect()`, a
+helper function to treemap.
+
+If I pass zero for the second aggregation level, then in theory it
+should be faster. Let's try it.
 
 ```{r, eval=FALSE}
 treemap(df_tree, index = c("book", "title"), vSize = "size", vColor = "color", type = "color", fontsize.labels = c(11,0))
@@ -2336,13 +2361,12 @@ treemap(df_tree, index = c("book", "title"), vSize = "size", vColor = "color", t
 
 Okay! Now that we figured that out, let's put this in its own section.
 
-
 ## BG 1
 
 Why is BG 1 so internally dissimilar, as seen in the table above? Let's
 look at the two sections that are farthest apart:
 
-```{r, prepare-data}
+```{r, prepare-data-bg}
 # Get dissimilarity matrix of sections in BG 1.
 bg1 <- sectioned.gorman.vars[sectioned.gorman.vars$path == "gallic_1",]
 
@@ -2531,7 +2555,8 @@ Ch. 40:
 
 ## Divisa in partes tres....
 
-We want a section that is highly similar to 1.1 in BG. Let's create the dist matrix:
+We want a section that is highly similar to 1.1 in BG. Let's create the
+dist matrix:
 
 ```{r}
 # Get dissimilarity matrix of sections in BG 1 and BC, since I would like to identify similarities across the corpus.
@@ -2545,6 +2570,7 @@ bg1bc %<>% purrr::keep(is.numeric)
 log_debug(ncol(bg1bc))
 log_debug(paste(rownames(bg1bc), collapse = "\n"))
 ```
+
 ```{r}
 bg1bc_dist <- get_dist(bg1bc, method = params$dist_method)
 
@@ -2563,27 +2589,54 @@ names(mat_bg1bc[mat_bg1bc == smallest])
 #> civil_2_35 is most similar,
 #> second is civil_3_48, which I give below:
 ```
-> Iamque frumenta maturescere incipiebant atque ipsa spes inopiam sustentabat, quod celeriter se habituros copiam confidebant. crebraeque voces militum in vigiliis colloquiisque audiebantur prius se cortice ex arboribus victuros, quam Pompeium e manibus dimissuros.
-libenter etiam ex perfugis cognoscebant equos eorum tolerari, reliqua vero iumenta interisse; uti autem ipsos valetudine non bona cum angustiis loci et odore taetro ex multitudine cadaverum et cotidianis laboribus, insuetos operum, tum aquae summa inopia adfectos.
-omnia enim flumina atque omnes rivos, qui ad mare pertinebant, Caesar aut averterat aut magnis operibus obstruxerat, atque ut erant loca montuosa et ad specus angustiae vallium, has sublicis in terram demissis praesepserat terramque adgesserat, ut aquam continerent.
-ita illi necessario loca sequi demissa ac palustria et puteos fodere cogebantur atque hunc laborem ad cotidiana opera addebant; qui tamen fontes a quibusdam praesidiis aberant longius et celeriter aestibus exarescebant.
-at Caesaris exercitus optima valetudine summaque aquae copia utebatur, tum commeatus omni genere praeter frumentum abundabat; quibus cotidie melius subterere tempus maioremque spem maturitate frumentorum proponi videbant.
+
+> Iamque frumenta maturescere incipiebant atque ipsa spes inopiam
+> sustentabat, quod celeriter se habituros copiam confidebant.
+> crebraeque voces militum in vigiliis colloquiisque audiebantur prius
+> se cortice ex arboribus victuros, quam Pompeium e manibus dimissuros.
+> libenter etiam ex perfugis cognoscebant equos eorum tolerari, reliqua
+> vero iumenta interisse; uti autem ipsos valetudine non bona cum
+> angustiis loci et odore taetro ex multitudine cadaverum et cotidianis
+> laboribus, insuetos operum, tum aquae summa inopia adfectos. omnia
+> enim flumina atque omnes rivos, qui ad mare pertinebant, Caesar aut
+> averterat aut magnis operibus obstruxerat, atque ut erant loca
+> montuosa et ad specus angustiae vallium, has sublicis in terram
+> demissis praesepserat terramque adgesserat, ut aquam continerent. ita
+> illi necessario loca sequi demissa ac palustria et puteos fodere
+> cogebantur atque hunc laborem ad cotidiana opera addebant; qui tamen
+> fontes a quibusdam praesidiis aberant longius et celeriter aestibus
+> exarescebant. at Caesaris exercitus optima valetudine summaque aquae
+> copia utebatur, tum commeatus omni genere praeter frumentum abundabat;
+> quibus cotidie melius subterere tempus maioremque spem maturitate
+> frumentorum proponi videbant.
 
 - *BC* 3.49
 
-> Gallia est omnis divisa in partes tres, quarum unam incolunt Belgae, aliam Aquitani, tertiam qui ipsorum lingua Celtae, nostra Galli appellantur.
-Hi omnes lingua, institutis, legibus inter se differunt. Gallos ab Aquitanis Garumna flumen, a Belgis Matrona et Sequana dividit.
-Horum omnium fortissimi sunt Belgae, propterea quod a cultu atque humanitate provinciae longissime absunt, minimeque ad eos mercatores saepe commeant atque ea quae ad effeminandos animos pertinent important,
-proximique sunt Germanis, qui trans Rhenum incolunt, quibuscum continenter bellum gerunt. Qua de causa Helvetii quoque reliquos Gallos virtute praecedunt, quod fere cotidianis proeliis cum Germanis contendunt, cum aut suis finibus eos prohibent aut ipsi in eorum finibus bellum gerunt.
-Eorum una pars, quam Gallos obtinere dictum est, initium capit a flumine Rhodano, continetur Garumna flumine, Oceano, finibus Belgarum, attingit etiam ab Sequanis et Helvetiis flumen Rhenum, vergit ad septentriones.
-Belgae ab extremis Galliae finibus oriuntur, pertinent ad inferiorem partem fluminis Rheni, spectant in septentrionem et orientem solem.
-Aquitania a Garumna flumine ad Pyrenaeos montes et eam partem Oceani quae est ad Hispaniam pertinet; spectat inter occasum solis et septentriones.
+> Gallia est omnis divisa in partes tres, quarum unam incolunt Belgae,
+> aliam Aquitani, tertiam qui ipsorum lingua Celtae, nostra Galli
+> appellantur. Hi omnes lingua, institutis, legibus inter se differunt.
+> Gallos ab Aquitanis Garumna flumen, a Belgis Matrona et Sequana
+> dividit. Horum omnium fortissimi sunt Belgae, propterea quod a cultu
+> atque humanitate provinciae longissime absunt, minimeque ad eos
+> mercatores saepe commeant atque ea quae ad effeminandos animos
+> pertinent important, proximique sunt Germanis, qui trans Rhenum
+> incolunt, quibuscum continenter bellum gerunt. Qua de causa Helvetii
+> quoque reliquos Gallos virtute praecedunt, quod fere cotidianis
+> proeliis cum Germanis contendunt, cum aut suis finibus eos prohibent
+> aut ipsi in eorum finibus bellum gerunt. Eorum una pars, quam Gallos
+> obtinere dictum est, initium capit a flumine Rhodano, continetur
+> Garumna flumine, Oceano, finibus Belgarum, attingit etiam ab Sequanis
+> et Helvetiis flumen Rhenum, vergit ad septentriones. Belgae ab
+> extremis Galliae finibus oriuntur, pertinent ad inferiorem partem
+> fluminis Rheni, spectant in septentrionem et orientem solem. Aquitania
+> a Garumna flumine ad Pyrenaeos montes et eam partem Oceani quae est ad
+> Hispaniam pertinet; spectat inter occasum solis et septentriones.
 
 - *BG* 1.1
 
 ## Philippics 14
 
-```{r, prepare-data}
+```{r, prepare-data-phil}
 # Get dissimilarity matrix of sections in BG 1.
 phil14 <- sectioned.gorman.vars[sectioned.gorman.vars$path %in% c("philippics_14", "gallic_5"),]
 
@@ -2632,7 +2685,7 @@ colnames(comp) <- c("a", "b")
 
 ## BC 1/2 vs. BC 3
 
-```{r, prepare-data}
+```{r, prepare-data-bc}
 # Get dissimilarity matrix of sections in BG 1.
 bc <- sectioned.gorman.vars[sectioned.gorman.vars$path %in% c("civil_1", "civil_2", "civil_3"),]
 
@@ -2658,7 +2711,8 @@ mat <- as.matrix(bc_dist)
 lowest_i <- lowest_dissimilarities("civil_3", mat)
 ```
 
-Let's reverse the order to most to least similar, and get a few examples:
+Let's reverse the order to most to least similar, and get a few
+examples:
 
 ```{r}
 df <- tibble(lhs = rev(rownames(mat)[lowest_i[,1]]), rhs = rev(colnames(mat)[lowest_i[,2]]))
@@ -2670,10 +2724,12 @@ df %>%
   tab_header(title = "Most dissimilar sections in *BC*, from most dissimilar (top) to least") %>%
   gt::gtsave(filename = "Images/most_dissimilar_BC_texts.png")
 ```
+
 # Evaluate with a classifier
 
 Some setup:
-```{r Get postagged_only.csv. Big data!}
+
+```{r Get postagged_only.csv}
 
 rm(list = setdiff(ls(), "params"))
 source("functions.R")
@@ -2691,15 +2747,18 @@ data <- bind_rows(
 summary(data)
 ```
 
-```{r processing-1, collapse=TRUE}
+```{r processing-1b, collapse=TRUE}
 # Change some of the data types and rename certain values; details available in functions.R
 data %<>% prepare_data()
 summary(data)
 
 ```
 
-
-We first need to divide the author into even sections. This way, there is no question whether the unevenness of the sections affects the results, and the number of sections will actually correspond to the relative size of each work. The use of an F-measure will help in weighting the accuracy so it is not affected by this.
+We first need to divide the author into even sections. This way, there
+is no question whether the unevenness of the sections affects the
+results, and the number of sections will actually correspond to the
+relative size of each work. The use of an F-measure will help in
+weighting the accuracy so it is not affected by this.
 
 ```{r}
 test <- spec_sample(
@@ -2727,6 +2786,7 @@ custom_lookup <- setNames(authors, nm = new_groups)
 ```
 
 Then to get the counts:
+
 ```{r}
 all_vars <- get_vars_gorman("groups", test, presupplied_variables = type_value_pairs) 
 all_vars %<>%
@@ -2756,7 +2816,8 @@ rm(custom_lookup, cite_lookup)
 
 ## Compare three authors
 
-First, let's look at the three main texts---Cicero, Sallust, and Caesar---again.
+First, let's look at the three main texts---Cicero, Sallust, and
+Caesar---again.
 
 ```{r}
 all_vars_split <- all_vars %>% mutate(authors = author_name_lookup[vectorized_title_segment(title)]) %>%
@@ -2774,14 +2835,14 @@ Train the linear model:
 author_model <- LiblineaR(data = train_set %>% select(where(is.numeric)), target = train_set$authors, type = 7, cost = 0.01)
 ```
 
-
 ```{r}
 titles <- test_set$title
 
 print(model_benchmark <- fmeasure_LiblineaR(author_model, test_set %>% select(where(is.numeric)), titles = titles, labels = author_name_lookup[vectorized_title_segment(titles)]))
 ```
 
-Okay, the F-measure is fairly high compared to our other results, at 0.83.
+Okay, the F-measure is fairly high compared to our other results, at
+0.83.
 
 ## Internal Caesar Classifier
 
@@ -2802,7 +2863,6 @@ random_train <- accurate_train %>%
   mutate(authors = sample(c(rep("caesar", nrow(accurate_train) %/% 2), rep("contributor", nrow(accurate_train) %/% 2), c(rep("contributor", nrow(accurate_train) %% 2))), size = nrow(accurate_train)))
 ```
 
-
 Now, with the data at hand, we can train two models:
 
 ```{r}
@@ -2811,7 +2871,7 @@ model_accurate <- LiblineaR(data = accurate_train %>% select(where(is.numeric)),
 model_random <- LiblineaR(data = random_train %>% select(where(is.numeric)), target = random_train$authors, type = 7, cost = 0.5)
 ```
 
-To get the labels and everything else we need: 
+To get the labels and everything else we need:
 
 ```{r}
 
@@ -2823,7 +2883,9 @@ print(model_benchmark <- fmeasure_test_LiblineaR(model_random, model_accurate, t
 
 ## Compare most dissimilar Cicero texts
 
-Now we need to sort the Cicero texts by their dissimilarity; let's take a look at gorman.vars again. Re-run the first cell under the Clustering heading if necessary.
+Now we need to sort the Cicero texts by their dissimilarity; let's take
+a look at gorman.vars again. Re-run the first cell under the Clustering
+heading if necessary.
 
 ```{r}
 
@@ -2858,7 +2920,9 @@ sorted_i <- sorted_i[(nrow(sorted_i) %/% 2):nrow(sorted_i),]
 
 ```
 
-Well, commented this last cell out, since it seems like they are already only unique combinations (just needed to confirm, I hadn't tested that my function actually worked).
+Well, commented this last cell out, since it seems like they are already
+only unique combinations (just needed to confirm, I hadn't tested that
+my function actually worked).
 
 Remember that column one is rows, column two is columns:
 
@@ -2934,7 +2998,8 @@ fmeasure_test_prob(prob, prob_caesar)
 
 ## *BG* 8 with another similar book, *BAlex.* 22-78
 
-Other good candidates that BG 8 could be compared with are *BG* 5 and *BG* 7
+Other good candidates that BG 8 could be compared with are *BG* 5 and
+*BG* 7
 
 ```{r}
 all_vars_split <- all_vars %>%
@@ -2959,6 +3024,3 @@ prob <- prob_LiblineaR(model_bg8_balex2, test_data %>% select(where(is.numeric))
 ```{r}
 fmeasure_prob(prob)
 ```
-
-
-
