@@ -165,7 +165,7 @@ tests just above:
 
 ```{r}
 tab <- table(unlist(stringified))
-nm <- names(tab[tab == 1000])
+nm <- names(tab[tab == ntests])
 
 type_value_pairs <- test_feature_sets[[1]] %>%
   unite(col = "index", sep = "|", remove = FALSE, na.rm = TRUE) %>%
