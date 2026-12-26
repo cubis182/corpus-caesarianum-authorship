@@ -316,7 +316,7 @@ corpus_importer = CorpusImporter("latin")
 corpus_importer.import_corpus("latin_models_cltk")
 
 # Load data
-df = pd.read_csv("caesar_text_perseus.csv", sep="|", index_col=0)
+df = pd.read_csv("all_text_perseus.csv", sep="|", index_col=0)
 
 # Init tokenizer
 tokenizer = WordTokenizer()

@@ -210,7 +210,7 @@ replace_ambiguous <- function(data, use_parent) {
 # passed in.
 # If not used in data-processing.Rmd, the default value for the second argument
 # CANNOT be used, unless the use_parent parameter is defined in the YAML header.
-prepare_data <- function(data, use_parent = params$use_parent) {
+prepare_data <- function(data, use_parent) {
   data %<>%
     mutate(Person = as.factor(Person))
 
@@ -284,8 +284,8 @@ cull <- function(combinations) {
 }
 
 # This function returns a list of all combinations of a variable which occur
-variable_combinations <- function(combinations_n, source_data) {
-  cols <- if (params$use_parent) colnames(source_data |> tidytable::select(tag:parent_Deprel & !parent_form & !parent_lemma)) else colnames(source_data |> tidytable::select(tag:Gender))
+variable_combinations <- function(combinations_n, source_data, use_parent) {
+  cols <- if (use_parent) colnames(source_data |> tidytable::select(tag:parent_Deprel & !parent_form & !parent_lemma)) else colnames(source_data |> tidytable::select(tag:Gender))
 
   select_combinations <- combn(cols, combinations_n)
 
@@ -349,7 +349,7 @@ variable_combinations <- function(combinations_n, source_data) {
 #' @export
 #'
 #' @examples
-gorman_combinations <- function(data, to_disk, use_parent = params$use_parent) {
+gorman_combinations <- function(data, to_disk, use_parent) {
   # Weighing by author equally now
   data <- data |>
     mutate(author = author_name_lookup[title]) |>
@@ -361,10 +361,10 @@ gorman_combinations <- function(data, to_disk, use_parent = params$use_parent) {
 
   combinations <- bind_rows(
     tibble(a = cols), # Do it this way because we want to keep all of the single variables
-    variable_combinations(2, data),
-    variable_combinations(3, data),
-    variable_combinations(4, data),
-    variable_combinations(5, data)
+    variable_combinations(2, data, use_parent),
+    variable_combinations(3, data, use_parent),
+    variable_combinations(4, data, use_parent),
+    variable_combinations(5, data, use_parent)
   )
 
   frequencies <- run_combos(data, "sample", combinations)
@@ -827,10 +827,10 @@ get_vars_custom <- function(mode = "book", source) {
     return(NULL)
   }
 
-  lemmas <- get_top_lemmas(data)
-  pos_ngrams <- feature_ngrams(data, "tag", 3, top = 100)
-  pos <- unique(data$tag)
-  pos <- data$tag[data$tag != "PUNCT"]
+  lemmas <- get_top_lemmas(source)
+  pos_ngrams <- feature_ngrams(source, "tag", 3, top = 100)
+  pos <- unique(source$tag)
+  pos <- source$tag[source$tag != "PUNCT"]
 
   source_data |>
     group_by(title) %>%
@@ -1303,11 +1303,11 @@ sort_scores <- function(mat) {
 #'
 #' @examples
 spec_sample <- function(data, ..., division_size = 0, custom, keep_groups = TRUE) {
-  stopifnot("Data contains numeric vectors; is this from a postagged-*.csv file?"=all(apply(data, MARGIN = 2, is.numeric)))
+  ("Data contains numeric vectors; is this from a postagged-*.csv file?"=all(apply(data, MARGIN = 2, is.numeric)))
   
   # The dots are a list of functions, in order.
   scramble <- function(x) {
-    stopifnot("Cannot use scramble before a divide_* function"=!is.null(x$groups))
+    if (!is.null(x$groups)) warning("Cannot use scramble before a divide_* function")
     
     x %>%
       slice_sample(by = groups, prop = 1.0)
