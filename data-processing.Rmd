@@ -10,7 +10,7 @@ editor_options:
 params:
   use_att: TRUE
   use_parent: FALSE
-  new_combos: TRUE
+  new_combos: FALSE
   dist_method: "spearman"
   image_dpi: "print"
 bibliography: rmd-notebook.bib
@@ -32,6 +32,20 @@ Variable Counts header on and off.
 
 ```{r include=TRUE}
 knitr::opts_chunk$set(results = "hold")
+# copied from R Markdown Cookbook 12.3
+# To use:
+# Add the 'max.height' option to a chunk
+local({
+  hook_output <- knitr::knit_hooks$get('output')
+  knitr::knit_hooks$set(output = function(x, options) {
+    if (!is.null(options$max.height)) options$attr.output <- c(
+      options$attr.output,
+      sprintf('style="max-height: %s;"', options$max.height)
+    )
+    hook_output(x, options)
+  })
+})
+knitr::opts_chunk$set(max.height = 100)
 ```
 
 # Data Preparation
@@ -101,7 +115,7 @@ summary(data)
 
 ```{r processing-1, collapse=TRUE}
 # Change some of the data types and rename certain values; details available in functions.R
-data %<>% prepare_data()
+data %<>% prepare_data(use_parent = params$use_parent)
 summary(data)
 
 ```
@@ -129,7 +143,7 @@ combos_filename <- "type_value_pairs.RData"
 if (!exists("type_value_pairs")){
   if (!params$new_combos && file.exists(combos_filename)) combinations <- load(combos_filename) else {
     set.seed(utf8ToInt("caesarsux (Cicero wrote this)"))
-    type_value_pairs <- gorman_combinations(data, combos_filename)
+    type_value_pairs <- gorman_combinations(data, combos_filename, use_parent = params$use_parent)
   }
 }
 
@@ -153,7 +167,7 @@ set.seed(utf8ToInt("caesarsux (Cicero wrote this)"))
 log_threshold(INFO)
 ntests <- 100
 pb <- progress_bar$new(total = ntests,  format = "[:bar] :percent in :elapsedfull")
-test_feature_sets <- map(seq(ntests), ~ {pb$tick(); gorman_combinations(data, combos_filename)})
+test_feature_sets <- map(seq(ntests), ~ {pb$tick(); gorman_combinations(data, combos_filename, params$use_parent)})
 ```
 
 ```{r}
@@ -1511,7 +1525,7 @@ the following:
 The base R `stats` package includes the `cophenetic()` function, which
 is an implementation of a strategy suggested on [@moisl2015] p. 206.
 
-```{r, cluster-validity-mclust}
+```{r, cluster-validity-mclust, eval=FALSE}
 
 # Use the results of cluster-algorithm-tests, with each test being on a different algorithm. Each algorithm in turn has copies for each metric and frequency type.
 
@@ -1686,7 +1700,7 @@ ggsave("./Images/august-draft/random_noise_clustering.png", dpi = params$image_d
 
 # Draft 8/31/2026
 
-```{r, all-author-clusters}
+```{r, all-author-clusters, eval=FALSE}
 
 
 gorman.vars$title <- lookup_table[gorman.vars$title]
@@ -1764,7 +1778,7 @@ titles <- unique(sectioned.gorman.vars$path)
 #Get the spearman correlation coefficients, add them to a list, with the label being the title
 
 
-scores.correlation.per.text <- tapply(sectioned.gorman.vars, INDEX = sectioned.gorman.vars$path, FUN = within.book.similarity, type_of_similarity = params$dist_method)
+scores.correlation.per.text <- tapply(sectioned.gorman.vars, INDEX = sectioned.gorman.vars$path, FUN = within.book.similarity, type = params$dist_method)
 
 names(scores.correlation.per.text) <- titles
 
@@ -1923,7 +1937,7 @@ with even section sizes and see how it goes.
 Here is the original code for getting dissimilarities within books:
 
 ```{r, eval=FALSE}
-scores.correlation.per.text <- tapply(sectioned.gorman.vars, INDEX = sectioned.gorman.vars$path, FUN = within.book.similarity, type_of_similarity = "spearman")
+scores.correlation.per.text <- tapply(sectioned.gorman.vars, INDEX = sectioned.gorman.vars$path, FUN = within.book.similarity, type = "spearman")
 ```
 
 It should just work if we pass a different INDEX (I should have named
@@ -1931,7 +1945,7 @@ the function differently, because it actually is quite flexible). Here's
 the current source code:
 
 ```{r, eval=FALSE}
-function(section_vectors, rows, type_of_similarity = "spearman") {
+function(section_vectors, rows, type = "spearman") {
   # Ensure that sample doesn't try to sample more cases than there are rows
   number_of_rows <- nrow(section_vectors)
   if (rows > number_of_rows) rows <- number_of_rows
@@ -1949,7 +1963,7 @@ function(section_vectors, rows, type_of_similarity = "spearman") {
   combos <- combn(sub_section_vectors$title, 2)
   
   # Gets the similarities between all pairs identified in `combos`
-  similarities <- apply(X = combos, MARGIN = 2, FUN = retrieve_combination_similarity, section_vectors = sub_section_vectors, type = type_of_similarity)
+  similarities <- apply(X = combos, MARGIN = 2, FUN = retrieve_combination_similarity, section_vectors = sub_section_vectors, type = type)
 
   print("Finished one book in within.book.similarity")
   print(proc.time() - t1)
@@ -1966,7 +1980,7 @@ core_caesar_with_comparisons <- sectioned.gorman.vars %>%
   filter(str_starts(title, "gallic|civil") | author_name_lookup[path] %in% c("cicero", "sallust"))
 
 # picked 300 rows, which results in 44,850 pairs
-scores.correlation.per.author <- tapply(sectioned.gorman.vars, INDEX = author_name_lookup[sectioned.gorman.vars$path], FUN = within.book.similarity, type_of_similarity = params$dist_method)
+scores.correlation.per.author <- tapply(sectioned.gorman.vars, INDEX = author_name_lookup[sectioned.gorman.vars$path], FUN = within.book.similarity, type = params$dist_method)
 ```
 
 Let's get this ready for a faceted plot:
@@ -1995,7 +2009,7 @@ data <- bind_rows(
   )
 
 data %<>% 
-  prepare_data() %>%
+  prepare_data(use_parent = params$use_parent) %>%
   filter_out(str_starts(title, "alexandrine|spanish|african")) 
 ```
 
@@ -2025,7 +2039,7 @@ Let's do the above again:
 
 ```{r}
 # picked 300 rows, which results in 44,850 pairs
-scores.correlation.per.author <- tapply(all_vars, INDEX = all_vars$author, FUN = within.book.similarity, type_of_similarity = params$dist_method)
+scores.correlation.per.author <- tapply(all_vars, INDEX = all_vars$author, FUN = within.book.similarity, type = params$dist_method)
 ```
 
 ```{r}
@@ -2057,7 +2071,7 @@ all_vars_random %<>%
   mutate(author = unlist(map(str_split(title, "_"), 1)), path = title) %>%
   relocate(author, .before = 1)
 
-scores.correlation.random <- within.book.similarity(all_vars_random, type_of_similarity = params$dist_method)
+scores.correlation.random <- within.book.similarity(all_vars_random, type = params$dist_method)
 ```
 
 Let's do this for Gorman variables real quick, by book:
@@ -2731,7 +2745,7 @@ Some setup:
 
 ```{r Get postagged_only.csv}
 
-rm(list = setdiff(ls(), "params"))
+rm(list = setdiff(ls(), c("params", "gorman.vars")))
 source("functions.R")
 library(LiblineaR)
 library(deh.utilities)
@@ -2749,7 +2763,7 @@ summary(data)
 
 ```{r processing-1b, collapse=TRUE}
 # Change some of the data types and rename certain values; details available in functions.R
-data %<>% prepare_data()
+data %<>% prepare_data(params$use_parent)
 summary(data)
 
 ```
@@ -3008,7 +3022,7 @@ all_vars_split <- all_vars %>%
 
 ```{r}
 
-divided <- spec_sample(all_vars_split, divide_by_book, subdivide, train_test)
+divided <- spec_sample(all_vars_split, divide_by_book, subdivide, train_test, division_size = 10)
 train_data <- divided[!divided$test,] %>% select(-test)
 test_data <- divided[divided$test,] %>% select(-test)
 ```
