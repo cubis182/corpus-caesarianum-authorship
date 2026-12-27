@@ -1127,7 +1127,7 @@ map(pca_results, ~ summary(.x)$importance[2,1:2] |> sum())
 ```{r, visualize-kmeans}
 
 # Make sure it prints more than the last plot
-devAskNewPage(TRUE)
+if (interactive()) devAskNewPage(TRUE)
 
 plot_km <- function(x) {
   plt <- fviz_cluster(x, object[[attributes(x)$dataset]]) + 
@@ -1139,7 +1139,7 @@ plot_km <- function(x) {
 walk(keep(kmeans_results, ~ attributes(.x)$centers > 2 && attributes(.x)$dataset == "gorman"), plot_km
      )
 
-devAskNewPage(FALSE)
+if (interactive()) devAskNewPage(FALSE)
 ```
 
 The PCA analysis in the above cell seems to suggest that Gorman's method
