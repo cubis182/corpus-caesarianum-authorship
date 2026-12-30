@@ -1,5 +1,7 @@
 #Note: requires Python 3.7, cltk 0.1.x, and nltk 3.5
 import pandas as pd
+import os
+from pathlib import Path
 from cltk.corpus.utils.importer import CorpusImporter
 from cltk.tokenize.latin.word import WordTokenizer
 from cltk.tokenize.latin.params import latin_exceptions
@@ -310,6 +312,8 @@ addtl_exceptions = [
 failed_token_split = [
     "—"
 ]
+
+os.chdir(Path(__file__).resolve().parent)
 
 # DL the latin model if not already in possession
 corpus_importer = CorpusImporter("latin")
