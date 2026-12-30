@@ -131,7 +131,7 @@ would be somewhat arbitrary, since none of his works are history.
 Sallust's style is quite distinct from the other two, so it is difficult
 to imagine the most common features in Sallust will be helpful in
 distinguishing all the authors in the corpus either. As a result, we
-will perform feature selection on the whole corpus, before ccounting
+will perform feature selection on the whole corpus, before counting
 those features in individual documents. The same procedure is
 accomplished in the following section.
 
