@@ -3038,3 +3038,22 @@ prob <- prob_LiblineaR(model_bg8_balex2, test_data %>% select(where(is.numeric))
 ```{r}
 fmeasure_prob(prob)
 ```
+# Tenses in the Texts
+
+```{r}
+tenses <- c("VERB|Indicative|Pres|Fin", "Perf|Fin", "VERB|Part")
+```
+
+```{r}
+plot_tenses_tbl_df <- gorman.vars[,c("title", tenses)]
+```
+
+```{r}
+plot_tenses_tbl_df <- pivot_longer(plot_tenses_tbl_df, cols = !starts_with("title"))
+```
+
+```{r}
+# change 'position' in geom_bar() from 'fill' to 'stack' to get the actual frequencies on the y axis
+ggplot(plot_tenses_tbl_df, aes(fill = name, x = title, y = value)) + geom_bar(position = "fill", stat = "identity") + theme(axis.text.x.bottom = element_text(angle = 90, hjust = 1.0, vjust = 0.5)) + xlab(label = "work") + ylab(label = "Normalized frequency per 1000 words")
+```
+
