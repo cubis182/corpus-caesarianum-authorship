@@ -560,6 +560,7 @@ select_top_variables <- function(all_vars, n = length(unique(all_vars$pasted)), 
 count_combinations_per_section <- function(combinations, source_data, title_str) {
   # browser()
   t1 <- proc.time()
+  # norm per 1,000 words
   norm_val <- 1000 / nrow(source_data)
   counts <- apply(combinations, MARGIN = 2, FUN = get_number_rows_with_feature_types, source_data = source_data)
   counts <- counts * norm_val
